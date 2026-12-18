@@ -1,0 +1,108 @@
+﻿const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+};
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data, null, 2), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      ...CORS_HEADERS,
+    },
+  });
+}
+
+export default {
+  async fetch(request, env) {
+    if (request.method === "OPTIONS") {
+      return new Response(null, { headers: CORS_HEADERS });
+    }
+
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    if (path === "/api/health") {
+      return json({
+        ok: true,
+        service: "quiet-nook-ai-worker",
+        phase: 2,
+        mode: "managed_autonomy",
+        d1Configured: Boolean(env.DB),
+        autonomousExecutionEnabled: false,
+      });
+    }
+
+    try {
+      if (path === "/api/agents" && request.method === "GET") {
+        const { results } = await env.DB.prepare(
+          "SELECT id, name, role, status, enabled, model_provider, model_name, monthly_target, completed_count FROM agents ORDER BY id"
+        ).all();
+        return json({ ok: true, agents: results });
+      }
+
+      if (path === "/api/tasks" && request.method === "GET") {
+        const { results } = await env.DB.prepare(
+          "SELECT id, title, content_type, product_name, owner_agent_id, status, priority, scheduled_for, notes FROM tasks ORDER BY scheduled_for ASC"
+        ).all();
+        return json({ ok: true, tasks: results });
+      }
+
+      if (path === "/api/content" && request.method === "GET") {
+        const { results } = await env.DB.prepare(
+          "SELECT id, task_id, title, content_type, product_name, creator_agent_id, sentry_status, owner_approval_status, caption, hashtags, campaign, duration_seconds, aspect_ratio FROM content_items ORDER BY created_at DESC"
+        ).all();
+        return json({ ok: true, content: results });
+      }
+
+      if (path === "/api/approvals" && request.method === "GET") {
+        const { results } = await env.DB.prepare(
+          "SELECT a.id, a.content_id, a.decision, a.owner_notes, a.decided_at, c.title, c.product_name, c.owner_approval_status FROM approvals a LEFT JOIN content_items c ON a.content_id = c.id ORDER BY a.created_at DESC"
+        ).all();
+        return json({ ok: true, approvals: results });
+      }
+
+      if (path === "/api/approvals" && request.method === "POST") {
+        const body = await request.json();
+        const { id, content_id, decision, owner_notes = "" } = body || {};
+
+        if (!id || !content_id || !["approved", "rejected"].includes(decision)) {
+          return json(
+            { ok: false, error: "Provide id, content_id, and decision ('approved' or 'rejected')." },
+            400
+          );
+        }
+
+        const now = new Date().toISOString();
+        await env.DB.batch([
+          env.DB.prepare(
+            "UPDATE approvals SET decision = ?, owner_notes = ?, decided_at = ? WHERE id = ?"
+          ).bind(decision, owner_notes, now, id),
+          env.DB.prepare(
+            "UPDATE content_items SET owner_approval_status = ? WHERE id = ?"
+          ).bind(decision, content_id),
+          env.DB.prepare(
+            "INSERT INTO agent_logs (agent_id, level, message, task_id, is_demo) VALUES ('agent_sentry', 'info', ?, NULL, 0)"
+          ).bind(`Owner marked ${content_id} as ${decision}.`),
+        ]);
+
+        return json({ ok: true, id, content_id, decision, decided_at: now });
+      }
+
+      if (path === "/api/logs" && request.method === "GET") {
+        const { results } = await env.DB.prepare(
+          "SELECT id, agent_id, level, message, task_id, created_at FROM agent_logs ORDER BY id DESC LIMIT 50"
+        ).all();
+        return json({ ok: true, logs: results });
+      }
+    } catch (err) {
+      return json({ ok: false, error: err.message }, 500);
+    }
+
+    return new Response("Quiet Nook AI API. Available routes: /api/health, /api/agents, /api/tasks, /api/content, /api/approvals, /api/logs", {
+      status: 200,
+      headers: CORS_HEADERS,
+    });
+  },
+};
