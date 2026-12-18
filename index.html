@@ -1,9 +1,9 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Quiet Nook AI — Six-Agent Marketing Control Centre</title>
+  <title>Quiet Nook AI â€” Six-Agent Marketing Control Centre</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -12,10 +12,10 @@
 <body>
   <div class="demo-banner">
     <div>
-      <span class="demo-pill">PHASE 1 · DEMO / SAMPLE DATA</span>
-      <span>Backend not connected · Agents are <strong>not</strong> executing autonomously · Auto-publish is <strong>LOCKED</strong>.</span>
+      <span class="demo-pill">PHASE 1 Â· DEMO / SAMPLE DATA</span>
+      <span>Connected to Cloudflare D1 Â· Agents are <strong>not</strong> executing autonomously Â· Auto-publish is <strong>LOCKED</strong>.</span>
     </div>
-    <div style="font-size:0.8rem;">Brand: Quiet Nook Goods · Metricool ID 9022092 (Asia/Calcutta)</div>
+    <div style="font-size:0.8rem;">Brand: Quiet Nook Goods Â· Metricool ID 9022092 (Asia/Calcutta)</div>
   </div>
 
   <div class="app-shell">
@@ -50,7 +50,7 @@
           <button class="mobile-toggle" id="mobile-menu-btn" aria-label="Toggle navigation">Menu</button>
           <div>
             <h2 id="page-title" style="font-size:1.85rem;color:var(--forest);">Main Dashboard</h2>
-            <div style="font-size:0.82rem;color:var(--text-muted);">Operating Mode: Managed Autonomy · Monthly Target: 43 (23 Reels, 20 Static Posts)</div>
+            <div style="font-size:0.82rem;color:var(--text-muted);">Operating Mode: Managed Autonomy Â· Monthly Target: 43 (23 Reels, 20 Static Posts)</div>
           </div>
         </div>
         <div class="topbar-actions">
@@ -483,13 +483,13 @@ const INITIAL_STATE = {
     { id: 'TSK-106', title: 'Check IG & YT OAuth/API scopes', type: 'analytics', product: 'Account Wide', owner: 'pulse', status: 'assigned', notes: 'Awaiting backend secrets' }
   ],
   library: [
-    { id: 'CNT-01', title: 'Organic Linen Throw — Carousel Draft', type: 'carousel', product: 'Organic Linen Throw', creator: 'muse', sentry: 'Approved by SENTRY', approval: 'pending', status: 'draft', campaign: 'Week 1 Slow Living', caption: 'Quiet mornings wrapped in breathable sage linen.', hashtags: '#QuietNookGoods #SlowLiving #LinenHome', isDemo: true },
-    { id: 'CNT-02', title: 'Cedar & Moss Candle — Promo Tile', type: 'static_post', product: 'Cedar & Moss Candle', creator: 'muse', sentry: 'Pending review', approval: 'pending', status: 'draft', campaign: 'Evening Wind-Down', caption: 'Grounded forest notes for unhurried evenings.', hashtags: '#QuietNookGoods #MinimalHome', isDemo: true },
+    { id: 'CNT-01', title: 'Organic Linen Throw â€” Carousel Draft', type: 'carousel', product: 'Organic Linen Throw', creator: 'muse', sentry: 'Approved by SENTRY', approval: 'pending', status: 'draft', campaign: 'Week 1 Slow Living', caption: 'Quiet mornings wrapped in breathable sage linen.', hashtags: '#QuietNookGoods #SlowLiving #LinenHome', isDemo: true },
+    { id: 'CNT-02', title: 'Cedar & Moss Candle â€” Promo Tile', type: 'static_post', product: 'Cedar & Moss Candle', creator: 'muse', sentry: 'Pending review', approval: 'pending', status: 'draft', campaign: 'Evening Wind-Down', caption: 'Grounded forest notes for unhurried evenings.', hashtags: '#QuietNookGoods #MinimalHome', isDemo: true },
     { id: 'CNT-03', title: 'Stoneware Mug Reel (No Video File)', type: 'video_reel', product: 'Stoneware Mug Pair', creator: 'pixel', sentry: 'Needs correction', approval: 'pending', status: 'draft', campaign: 'Week 1 Reels', caption: 'Awaiting real video generator output.', hashtags: '#QuietNookGoods', isDemo: true }
   ],
   calendar: [
     { date: '2026-12-21 (Mon)', item: 'Linen Throw Carousel (Draft)', owner: 'orbit', approval: 'Needs Owner Approval' },
-    { date: '2026-12-23 (Wed)', item: 'Reel Slot #1 — Blocked (No Video API)', owner: 'pixel', approval: 'Blocked / Shortfall' },
+    { date: '2026-12-23 (Wed)', item: 'Reel Slot #1 â€” Blocked (No Video API)', owner: 'pixel', approval: 'Blocked / Shortfall' },
     { date: '2026-12-25 (Fri)', item: 'Cedar Candle Static Post (QA)', owner: 'sentry', approval: 'Needs Owner Approval' }
   ],
   auditLog: [
@@ -537,7 +537,7 @@ window.renderDashboard = function(state) {
   const awaitingApproval = state.library.filter(c => c.approval === 'pending' && c.sentry === 'Approved by SENTRY').length;
 
   const kpis = [
-    { label: 'Monthly Target', value: `${completedReels + completedPosts} / 43`, sub: `Demo progress · Reels ${completedReels}/23 · Posts ${completedPosts}/20` },
+    { label: 'Monthly Target', value: `${completedReels + completedPosts} / 43`, sub: `Demo progress Â· Reels ${completedReels}/23 Â· Posts ${completedPosts}/20` },
     { label: 'Pending Tasks', value: pendingTasks, sub: 'Shared task queue' },
     { label: 'Failed / Shortfall', value: failedTasks, sub: 'Honest blocker reporting' },
     { label: 'Awaiting Approval', value: awaitingApproval, sub: 'Owner gate active' }
@@ -596,8 +596,8 @@ window.renderAgentWorkspace = function(state, agentId, onSave) {
     <div class="card">
       <div class="agent-head">
         <div>
-          <h2>${a.name} — ${a.role}</h2>
-          <div class="agent-meta">Independent workspace · Backend execution: Not connected (Phase 1)</div>
+          <h2>${a.name} â€” ${a.role}</h2>
+          <div class="agent-meta">Independent workspace Â· Backend execution: Not connected (Phase 1)</div>
         </div>
         <label style="display:flex;align-items:center;gap:8px;font-size:0.86rem;">
           <input type="checkbox" id="ws-enabled" ${a.enabled ? 'checked' : ''}> Enabled
@@ -675,7 +675,7 @@ window.renderTasks = function(state, onSave) {
   document.getElementById('tasks-tbody').innerHTML = rows.map(t => `
     <tr>
       <td><strong>${t.id}</strong></td>
-      <td>${t.title}<div style="font-size:0.78rem;color:var(--text-muted);">${t.product || ''} · ${t.notes || ''}</div></td>
+      <td>${t.title}<div style="font-size:0.78rem;color:var(--text-muted);">${t.product || ''} Â· ${t.notes || ''}</div></td>
       <td><span class="badge badge-neutral">${t.owner.toUpperCase()}</span></td>
       <td><span class="badge ${t.status === 'failed' ? 'badge-err' : 'badge-warn'}">${t.status.replaceAll('_', ' ')}</span></td>
       <td>
@@ -713,10 +713,10 @@ window.renderLibraryAndApprovals = function(state, onSave) {
     <div class="card">
       <div class="media-preview">
         <strong>${item.type === 'video_reel' ? 'Video Reel Slot (9:16, ~15s)' : 'Static / Carousel Preview'}</strong>
-        <span>${item.isDemo ? 'Demo Placeholder — No Real Media File Attached' : 'Verified File'}</span>
+        <span>${item.isDemo ? 'Demo Placeholder â€” No Real Media File Attached' : 'Verified File'}</span>
       </div>
       <h3 style="margin-top:12px;">${item.title}</h3>
-      <div class="agent-meta" style="margin:4px 0 8px;">Product: ${item.product} · Agent: ${item.creator.toUpperCase()}</div>
+      <div class="agent-meta" style="margin:4px 0 8px;">Product: ${item.product} Â· Agent: ${item.creator.toUpperCase()}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
         <span class="badge badge-neutral">SENTRY: ${item.sentry}</span>
         <span class="badge ${item.approval === 'approved' ? 'badge-ok' : 'badge-warn'}">Owner: ${item.approval}</span>
@@ -731,7 +731,7 @@ window.renderLibraryAndApprovals = function(state, onSave) {
       <div class="agent-head">
         <div>
           <h3>${item.title}</h3>
-          <div class="agent-meta">Type: ${item.type} · Product: ${item.product} · Responsible: ${item.creator.toUpperCase()} · SENTRY: ${item.sentry}</div>
+          <div class="agent-meta">Type: ${item.type} Â· Product: ${item.product} Â· Responsible: ${item.creator.toUpperCase()} Â· SENTRY: ${item.sentry}</div>
         </div>
         <span class="badge ${item.approval === 'approved' ? 'badge-ok' : 'badge-warn'}">Owner Status: ${item.approval}</span>
       </div>
@@ -780,9 +780,9 @@ window.renderCalendarAndAnalytics = function(state) {
   `).join('');
 
   document.getElementById('analytics-cards').innerHTML = `
-    <div class="card"><div class="kpi-label">Instagram (@quietnookgoods)</div><div class="kpi-value">—</div><div class="kpi-sub">Not connected · Zero fabricated metrics</div></div>
-    <div class="card"><div class="kpi-label">YouTube (UCl0qAbKNKuNqEcYtaRP30aA)</div><div class="kpi-value">—</div><div class="kpi-sub">Not connected · OAuth/API required</div></div>
-    <div class="card"><div class="kpi-label">Metricool (Brand 9022092)</div><div class="kpi-value">—</div><div class="kpi-sub">Timezone: Asia/Calcutta · Pending API</div></div>
+    <div class="card"><div class="kpi-label">Instagram (@quietnookgoods)</div><div class="kpi-value">â€”</div><div class="kpi-sub">Not connected Â· Zero fabricated metrics</div></div>
+    <div class="card"><div class="kpi-label">YouTube (UCl0qAbKNKuNqEcYtaRP30aA)</div><div class="kpi-value">â€”</div><div class="kpi-sub">Not connected Â· OAuth/API required</div></div>
+    <div class="card"><div class="kpi-label">Metricool (Brand 9022092)</div><div class="kpi-value">â€”</div><div class="kpi-sub">Timezone: Asia/Calcutta Â· Pending API</div></div>
   `;
 };
 ```[cite: 16]
@@ -830,3 +830,4 @@ window.initSettingsAndCommand = function(state, onSave, refreshAll) {
   "instructions": "Plan monthly/weekly strategy, assign PIXEL & MUSE, review PULSE insights.",
   "backendConnected": false
 }
+
