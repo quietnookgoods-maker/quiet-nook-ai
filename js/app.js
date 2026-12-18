@@ -143,3 +143,71 @@ window.QuietNookAPI = {
     return res.json();
   },
 };
+
+window.QuietNookAPI.hydrateState = async function(state) {
+  try {
+    const [agentsRes, tasksRes, logsRes] = await Promise.all([
+      this.getAgents(),
+      this.getTasks(),
+      this.getLogs(),
+    ]);
+
+    if (agentsRes && Array.isArray(agentsRes.agents)) {
+      agentsRes.agents.forEach(a => {
+        const key = (a.id || '').replace(/^agent_/, '').toLowerCase();
+        if (state.agents[key]) {
+          state.agents[key].status = a.status || state.agents[key].status;
+          if (a.role) state.agents[key].role = a.role;
+          if (a.name) state.agents[key].name = a.name;
+        }
+      });
+    }
+
+    if (tasksRes && Array.isArray(tasksRes.tasks)) {
+      state.tasks = tasksRes.tasks.map(t => ({
+        id: t.id,
+        title: t.title,
+        type: t.content_type || 'task',
+        product: t.product_name || 'Quiet Nook Goods',
+        owner: (t.owner_agent_id || 'nova').replace(/^agent_/, '').toLowerCase(),
+        status: t.status || 'waiting',
+        notes: t.notes || (t.scheduled_for ? `Scheduled: ${t.scheduled_for}` : ''),
+      }));
+    }
+
+    if (logsRes && Array.isArray(logsRes.logs)) {
+      state.auditLog = logsRes.logs.slice(0, 15).map(l =>
+        `[${(l.level || 'INFO').toUpperCase()}] ${l.message} (${l.created_at || ''})`
+      );
+    }
+
+    state.backendConnected = true;
+    state.isDemoData = false;
+    window.QuietNookState.save(state);
+    return true;
+  } catch (err) {
+    console.warn('QuietNookAPI hydrateState failed:', err);
+    return false;
+  }
+};
+
+window.addEventListener('DOMContentLoaded', async () => {
+  if (!window.QuietNookState || !window.QuietNookAPI?.hydrateState) return;
+  const state = window.QuietNookState.load();
+  const ok = await window.QuietNookAPI.hydrateState(state);
+  if (ok) {
+    if (window.renderAgents) {
+      window.renderAgents(state, (id) => {
+        if (window.renderAgentWorkspace) {
+          window.renderAgentWorkspace(state, id, () => window.QuietNookState.save(state));
+        }
+      });
+    }
+    if (window.renderTasks) {
+      window.renderTasks(state, () => window.QuietNookState.save(state));
+    }
+    if (window.showToast) {
+      window.showToast('Synced live data from Cloudflare D1');
+    }
+  }
+});
