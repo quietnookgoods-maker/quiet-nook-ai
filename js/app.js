@@ -106,3 +106,40 @@ window.showToast = function(msg) {
   clearTimeout(window._toastTimer);
   window._toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
 };
+
+window.QUIET_NOOK_API_BASE = 'https://quiet-nook-ai-worker.quietnook-ai.workers.dev';
+
+window.QuietNookAPI = {
+  async health() {
+    const res = await fetch(`${window.QUIET_NOOK_API_BASE}/api/health`);
+    return res.json();
+  },
+  async getAgents() {
+    const res = await fetch(`${window.QUIET_NOOK_API_BASE}/api/agents`);
+    return res.json();
+  },
+  async getTasks() {
+    const res = await fetch(`${window.QUIET_NOOK_API_BASE}/api/tasks`);
+    return res.json();
+  },
+  async getContent() {
+    const res = await fetch(`${window.QUIET_NOOK_API_BASE}/api/content`);
+    return res.json();
+  },
+  async getApprovals() {
+    const res = await fetch(`${window.QUIET_NOOK_API_BASE}/api/approvals`);
+    return res.json();
+  },
+  async submitApproval({ id, content_id, decision, owner_notes = '' }) {
+    const res = await fetch(`${window.QUIET_NOOK_API_BASE}/api/approvals`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, content_id, decision, owner_notes }),
+    });
+    return res.json();
+  },
+  async getLogs() {
+    const res = await fetch(`${window.QUIET_NOOK_API_BASE}/api/logs`);
+    return res.json();
+  },
+};

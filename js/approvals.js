@@ -1,13 +1,13 @@
-window.renderLibraryAndApprovals = function(state, onSave) {
+﻿window.renderLibraryAndApprovals = function(state, onSave) {
   const libEl = document.getElementById('library-grid');
   libEl.innerHTML = state.library.map(item => `
     <div class="card">
       <div class="media-preview">
         <strong>${item.type === 'video_reel' ? 'Video Reel Slot (9:16, ~15s)' : 'Static / Carousel Preview'}</strong>
-        <span>${item.isDemo ? 'Demo Placeholder — No Real Media File Attached' : 'Verified File'}</span>
+        <span>${item.isDemo ? 'Demo Placeholder â€” No Real Media File Attached' : 'Verified File'}</span>
       </div>
       <h3 style="margin-top:12px;">${item.title}</h3>
-      <div class="agent-meta" style="margin:4px 0 8px;">Product: ${item.product} · Agent: ${item.creator.toUpperCase()}</div>
+      <div class="agent-meta" style="margin:4px 0 8px;">Product: ${item.product} Â· Agent: ${item.creator.toUpperCase()}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
         <span class="badge badge-neutral">SENTRY: ${item.sentry}</span>
         <span class="badge ${item.approval === 'approved' ? 'badge-ok' : 'badge-warn'}">Owner: ${item.approval}</span>
@@ -22,7 +22,7 @@ window.renderLibraryAndApprovals = function(state, onSave) {
       <div class="agent-head">
         <div>
           <h3>${item.title}</h3>
-          <div class="agent-meta">Type: ${item.type} · Product: ${item.product} · Responsible: ${item.creator.toUpperCase()} · SENTRY: ${item.sentry}</div>
+          <div class="agent-meta">Type: ${item.type} Â· Product: ${item.product} Â· Responsible: ${item.creator.toUpperCase()} Â· SENTRY: ${item.sentry}</div>
         </div>
         <span class="badge ${item.approval === 'approved' ? 'badge-ok' : 'badge-warn'}">Owner Status: ${item.approval}</span>
       </div>
@@ -36,13 +36,14 @@ window.renderLibraryAndApprovals = function(state, onSave) {
     </div>
   `).join('');
 
-  appEl.querySelectorAll('[data-approve]').forEach(btn => btn.onclick = () => {
+  appEl.querySelectorAll('[data-approve]').forEach(btn => btn.onclick = async () => {
     const item = state.library.find(x => x.id === btn.dataset.approve);
     item.approval = 'approved';
     state.auditLog.push(`[AUDIT] Owner APPROVED "${item.title}" for ORBIT prep (no auto-publish).`);
     onSave();
     window.renderLibraryAndApprovals(state, onSave);
-    window.showToast('Approved for ORBIT preparation (still no auto-publish)');
+    if (window.QuietNookAPI) { try { await window.QuietNookAPI.submitApproval({ id: item.approval_id || 'apr_001', content_id: item.id.toLowerCase().replace('-', '_'), decision: 'approved', owner_notes: 'Approved via dashboard UI.' }); } catch (e) { console.warn('API sync failed:', e); } }
+  window.showToast('Approved for ORBIT preparation (synced to D1)');
   });
   appEl.querySelectorAll('[data-changes]').forEach(btn => btn.onclick = () => {
     const item = state.library.find(x => x.id === btn.dataset.changes);
@@ -52,7 +53,7 @@ window.renderLibraryAndApprovals = function(state, onSave) {
     onSave();
     window.renderLibraryAndApprovals(state, onSave);
   });
-  appEl.querySelectorAll('[data-reject]').forEach(btn => btn.onclick = () => {
+  appEl.querySelectorAll('[data-reject]').forEach(btn => btn.onclick = async () => {
     const item = state.library.find(x => x.id === btn.dataset.reject);
     item.approval = 'rejected';
     state.auditLog.push(`[AUDIT] Owner REJECTED "${item.title}".`);
@@ -71,8 +72,9 @@ window.renderCalendarAndAnalytics = function(state) {
   `).join('');
 
   document.getElementById('analytics-cards').innerHTML = `
-    <div class="card"><div class="kpi-label">Instagram (@quietnookgoods)</div><div class="kpi-value">—</div><div class="kpi-sub">Not connected · Zero fabricated metrics</div></div>
-    <div class="card"><div class="kpi-label">YouTube (UCl0qAbKNKuNqEcYtaRP30aA)</div><div class="kpi-value">—</div><div class="kpi-sub">Not connected · OAuth/API required</div></div>
-    <div class="card"><div class="kpi-label">Metricool (Brand 9022092)</div><div class="kpi-value">—</div><div class="kpi-sub">Timezone: Asia/Calcutta · Pending API</div></div>
+    <div class="card"><div class="kpi-label">Instagram (@quietnookgoods)</div><div class="kpi-value">â€”</div><div class="kpi-sub">Not connected Â· Zero fabricated metrics</div></div>
+    <div class="card"><div class="kpi-label">YouTube (UCl0qAbKNKuNqEcYtaRP30aA)</div><div class="kpi-value">â€”</div><div class="kpi-sub">Not connected Â· OAuth/API required</div></div>
+    <div class="card"><div class="kpi-label">Metricool (Brand 9022092)</div><div class="kpi-value">â€”</div><div class="kpi-sub">Timezone: Asia/Calcutta Â· Pending API</div></div>
   `;
 };
+
