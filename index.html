@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiet Nook AI — Six-Agent Marketing Control Centre</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="demo-banner">
+    <div>
+      <span class="demo-pill">PHASE 1 · DEMO / SAMPLE DATA</span>
+      <span>Backend not connected · Agents are <strong>not</strong> executing autonomously · Auto-publish is <strong>LOCKED</strong>.</span>
+    </div>
+    <div style="font-size:0.8rem;">Brand: Quiet Nook Goods · Metricool ID 9022092 (Asia/Calcutta)</div>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-block">
+        <h1 style="font-size:1.55rem;color:var(--forest);">Quiet Nook AI</h1>
+        <div class="tagline">Curated Living &amp; Slow Essentials</div>
+      </div>
+
+      <nav class="nav-list" aria-label="Primary Navigation">
+        <button class="nav-btn active" data-section="dashboard">Main Dashboard</button>
+        <button class="nav-btn" data-section="agents">My Agents (6)</button>
+        <button class="nav-btn" data-section="workspace">Agent Workspace</button>
+        <button class="nav-btn" data-section="command">Command NOVA</button>
+        <button class="nav-btn" data-section="tasks">Task Manager</button>
+        <button class="nav-btn" data-section="library">Content Library</button>
+        <button class="nav-btn" data-section="approvals">Approval Centre</button>
+        <button class="nav-btn" data-section="calendar">Publishing Calendar</button>
+        <button class="nav-btn" data-section="analytics">Analytics</button>
+        <button class="nav-btn" data-section="settings">Settings &amp; Models</button>
+      </nav>
+
+      <div class="card" style="padding:12px;font-size:0.8rem;">
+        <div style="font-weight:600;color:var(--forest);margin-bottom:4px;">Safety Guardrails</div>
+        <div style="color:var(--text-muted);">Existing Cloudflare stores are untouched. No spend or publishing without explicit owner approval.</div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <div class="topbar">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button class="mobile-toggle" id="mobile-menu-btn" aria-label="Toggle navigation">Menu</button>
+          <div>
+            <h2 id="page-title" style="font-size:1.85rem;color:var(--forest);">Main Dashboard</h2>
+            <div style="font-size:0.82rem;color:var(--text-muted);">Operating Mode: Managed Autonomy · Monthly Target: 43 (23 Reels, 20 Static Posts)</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-sage" data-section-jump="approvals">Approval Centre</button>
+          <button class="btn btn-primary" data-section-jump="command">Command NOVA</button>
+        </div>
+      </div>
+
+      <section id="section-dashboard" class="section active">
+        <div class="grid-kpi" id="kpi-grid"></div>
+        <div class="card" style="margin-bottom:18px;">
+          <h3 style="margin-bottom:12px;">Six Agents Snapshot (Click any card for Workspace)</h3>
+          <div class="grid-agents" id="overview-agents-grid"></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:8px;">Recent Audit &amp; Activity Log</h3>
+          <div id="audit-log-list"></div>
+        </div>
+      </section>
+
+      <section id="section-agents" class="section">
+        <div class="grid-agents" id="agents-grid"></div>
+      </section>
+
+      <section id="section-workspace" class="section">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;" id="workspace-tabs">
+          <button class="btn btn-sage" data-ws="nova">NOVA</button>
+          <button class="btn btn-sage" data-ws="pixel">PIXEL</button>
+          <button class="btn btn-sage" data-ws="muse">MUSE</button>
+          <button class="btn btn-sage" data-ws="sentry">SENTRY</button>
+          <button class="btn btn-sage" data-ws="orbit">ORBIT</button>
+          <button class="btn btn-sage" data-ws="pulse">PULSE</button>
+        </div>
+        <div id="agent-workspace-content"></div>
+      </section>
+
+      <section id="section-command" class="section">
+        <div class="card">
+          <h3>Command NOVA (Central Coordinator)</h3>
+          <p style="font-size:0.88rem;color:var(--text-muted);margin:6px 0 12px;">
+            Example commands: "Create this week's content plan", "Ask PIXEL to create a new Reel", "Show me all pending approvals".
+          </p>
+          <form id="nova-command-form">
+            <textarea id="nova-command-input" rows="3" placeholder="Enter a directive for NOVA..."></textarea>
+            <div class="row-actions">
+              <button class="btn btn-primary" type="submit">Log Directive (Demo)</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section id="section-tasks" class="section">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+            <h3>Shared Task Manager</h3>
+            <select id="task-status-filter" style="width:220px;">
+              <option value="all">All statuses</option>
+              <option value="waiting">waiting</option>
+              <option value="assigned">assigned</option>
+              <option value="running">running</option>
+              <option value="under_review">under_review</option>
+              <option value="needs_correction">needs_correction</option>
+              <option value="awaiting_owner_approval">awaiting_owner_approval</option>
+              <option value="approved">approved</option>
+              <option value="scheduled">scheduled</option>
+              <option value="published">published</option>
+              <option value="failed">failed</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Task</th><th>Owner</th><th>Status</th><th>Update</th></tr>
+              </thead>
+              <tbody id="tasks-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-library" class="section">
+        <div class="grid-agents" id="library-grid"></div>
+      </section>
+
+      <section id="section-approvals" class="section">
+        <div class="card" style="margin-bottom:14px;background:var(--warn-bg);border-color:#E2C68F;">
+          <strong>Owner Approval Gate:</strong> SENTRY approval never authorizes publishing. Approving here marks an item ready for ORBIT preparation only.
+        </div>
+        <div id="approvals-list"></div>
+      </section>
+
+      <section id="section-calendar" class="section">
+        <div class="card" style="margin-bottom:14px;">
+          <h3>Publishing Calendar (Draft Schedule)</h3>
+          <p style="font-size:0.86rem;color:var(--text-muted);margin:6px 0 0;">Actual publishing requires explicit owner approval and authorized Metricool permissions.</p>
+        </div>
+        <div class="calendar-grid" id="calendar-grid"></div>
+      </section>
+
+      <section id="section-analytics" class="section">
+        <div class="grid-agents" id="analytics-cards"></div>
+      </section>
+
+      <section id="section-settings" class="section">
+        <div class="card">
+          <h3>Settings, Secrets &amp; Model Configuration</h3>
+          <p style="font-size:0.88rem;color:var(--text-muted);margin:6px 0 14px;">
+            API keys must never be stored in HTML/JS. Configure credentials as Cloudflare Worker secrets in Phase 2.
+          </p>
+          <div class="row-actions">
+            <button class="btn" id="reset-demo-btn">Reset Demo State</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/app.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/agents.js"></script>
+  <script src="js/tasks.js"></script>
+  <script src="js/approvals.js"></script>
+  <script src="js/settings.js"></script>
+  <script>
+    (function boot() {
+      const state = window.QuietNookState.load();
+      let activeWorkspace = 'nova';
+
+      const titles = {
+        dashboard: 'Main Dashboard',
+        agents: 'My Agents',
+        workspace: 'Individual Agent Workspace',
+        command: 'Command NOVA',
+        tasks: 'Task Manager',
+        library: 'Content Library',
+        approvals: 'Approval Centre',
+        calendar: 'Publishing Calendar',
+        analytics: 'Analytics',
+        settings: 'Settings & Models'
+      };
+
+      function persist() { window.QuietNookState.save(state); }
+
+      function setSection(name) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById('section-' + name)?.classList.add('active');
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.section === name));
+        document.getElementById('page-title').textContent = titles[name] || 'Quiet Nook AI';
+        document.getElementById('sidebar').classList.remove('open');
+        if (name === 'workspace') window.renderAgentWorkspace(state, activeWorkspace, persist);
+      }
+
+      function refreshAll() {
+        window.renderDashboard(state);
+        window.renderAgents(state, (id) => {
+          activeWorkspace = id;
+          setSection('workspace');
+        });
+        window.renderTasks(state, persist);
+        window.renderLibraryAndApprovals(state, persist);
+        window.renderCalendarAndAnalytics(state);
+      }
+
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => setSection(btn.dataset.section)));
+      document.querySelectorAll('[data-section-jump]').forEach(btn => btn.addEventListener('click', () => setSection(btn.dataset.sectionJump)));
+      document.querySelectorAll('[data-ws]').forEach(btn => btn.addEventListener('click', () => {
+        activeWorkspace = btn.dataset.ws;
+        window.renderAgentWorkspace(state, activeWorkspace, persist);
+      }));
+      document.getElementById('task-status-filter').addEventListener('change', () => window.renderTasks(state, persist));
+      document.getElementById('mobile-menu-btn').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('open'));
+
+      window.initSettingsAndCommand(state, persist, refreshAll);
+      refreshAll();
+    })();
+  </script>
+</body>
+</html>
+```[cite: 2]
+
+#### `css/style.css`
+```css
+:root {
+  --bg-cream: #F6F3EC;
+  --bg-surface: #FCFBF8;
+  --bg-sage-tint: #EBF0EA;
+  --forest: #1F3D2B;
+  --forest-deep: #152B1E;
+  --sage: #6E8B74;
+  --sage-soft: #B9CBB9;
+  --text-main: #1C2620;
+  --text-muted: #5A695F;
+  --border: #DDD8CC;
+  --warn-bg: #FBF1DC;
+  --warn-text: #7A5212;
+  --err-bg: #FCE8E6;
+  --err-text: #8C231B;
+  --ok-bg: #E3F0E6;
+  --ok-text: #1F5130;
+  --radius: 14px;
+  --shadow: 0 2px 12px rgba(28, 38, 32, 0.05);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg-cream); color: var(--text-main); font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+h1, h2, h3, .serif { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; letter-spacing: 0.01em; margin: 0; }
+
+.demo-banner {
+  background: var(--forest-deep);
+  color: #F6F3EC;
+  padding: 10px 18px;
+  font-size: 0.85rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+.demo-pill {
+  background: rgba(185, 203, 185, 0.2);
+  border: 1px solid rgba(185, 203, 185, 0.45);
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.app-shell { display: grid; grid-template-columns: 248px 1fr; min-height: calc(100vh - 42px); }
+.sidebar {
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border);
+  padding: 22px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  position: sticky;
+  top: 0;
+  height: calc(100vh - 42px);
+  overflow-y: auto;
+}
+.brand-block .tagline { font-size: 0.78rem; color: var(--text-muted); font-style: italic; margin-top: 2px; }
+.nav-list { display: flex; flex-direction: column; gap: 4px; }
+.nav-btn {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-main);
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.92rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.nav-btn:hover { background: var(--bg-sage-tint); }
+.nav-btn.active { background: var(--forest); color: #F6F3EC; font-weight: 500; }
+
+.main-area { padding: 26px 28px 64px; max-width: 1280px; width: 100%; }
+.topbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+.topbar-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.mobile-toggle { display: none; background: var(--forest); color: #F6F3EC; border: none; border-radius: 10px; padding: 9px 13px; font-size: 0.9rem; cursor: pointer; }
+
+.btn { border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-main); padding: 9px 14px; border-radius: 10px; font-size: 0.88rem; cursor: pointer; }
+.btn-primary { background: var(--forest); color: #F6F3EC; border-color: var(--forest); }
+.btn-sage { background: var(--bg-sage-tint); color: var(--forest); border-color: var(--sage-soft); }
+.btn:hover { filter: brightness(0.97); }
+
+.grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 22px; }
+.grid-agents { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+
+.card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: var(--shadow);
+}
+.kpi-label { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.kpi-value { font-size: 1.75rem; font-family: 'Cormorant Garamond', serif; font-weight: 700; color: var(--forest); margin-top: 4px; }
+.kpi-sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 500; }
+.badge-ok { background: var(--ok-bg); color: var(--ok-text); }
+.badge-warn { background: var(--warn-bg); color: var(--warn-text); }
+.badge-err { background: var(--err-bg); color: var(--err-text); }
+.badge-neutral { background: var(--bg-sage-tint); color: var(--forest); }
+
+.agent-card { cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease; display: flex; flex-direction: column; gap: 10px; }
+.agent-card:hover { transform: translateY(-2px); border-color: var(--sage); }
+.agent-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.agent-meta { font-size: 0.84rem; color: var(--text-muted); }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-size: 0.78rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.04em; }
+
+.field, select, textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #FFF;
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.section { display: none; }
+.section.active { display: block; }
+
+.media-preview {
+  height: 132px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--bg-sage-tint), #E5E1D6);
+  border: 1px dashed var(--sage);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--forest);
+  font-size: 0.84rem;
+  padding: 10px;
+  text-align: center;
+}
+
+.calendar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; }
+.cal-day { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+.cal-day strong { display: block; color: var(--forest); margin-bottom: 6px; font-size: 0.88rem; }
+
+.toast {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: var(--forest-deep);
+  color: #F6F3EC;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: all 0.2s ease;
+  pointer-events: none;
+  z-index: 50;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+
+@media (max-width: 900px) {
+  .app-shell { grid-template-columns: 1fr; }
+  .sidebar { position: fixed; left: -270px; top: 42px; z-index: 40; width: 260px; transition: left 0.2s ease; }
+  .sidebar.open { left: 0; }
+  .mobile-toggle { display: inline-flex; }
+  .main-area { padding: 18px 16px 56px; }
+}
+```[cite: 21]
+
+### 3. JavaScript Modules (`js/`)
+
+#### `js/app.js`
+```javascript
+const STORAGE_KEY = 'quiet_nook_ai_phase1_state_v1';
+
+const INITIAL_STATE = {
+  isDemoData: true,
+  backendConnected: false,
+  operatingMode: 'Managed Autonomy',
+  monthlyTargets: { reels: 23, posts: 20, total: 43 },
+  agents: {
+    nova: {
+      id: 'nova', name: 'NOVA', role: 'Creative Director',
+      status: 'Standby (Demo)', enabled: true, provider: 'Configurable (Server)', model: 'Not connected',
+      currentTask: 'Awaiting Phase 2 backend to schedule weekly plan', lastActivity: 'Sample init',
+      completed: 4, errors: 0,
+      instructions: 'Coordinate monthly/weekly strategy, assign PIXEL and MUSE, review PULSE insights, and compile monthly reports.',
+      logs: ['[DEMO] Initialized NOVA in Managed Autonomy mode. Autonomous execution disabled until Phase 2.']
+    },
+    pixel: {
+      id: 'pixel', name: 'PIXEL', role: 'AI Video Producer',
+      status: 'Quota Unverified', enabled: true, provider: 'Configurable (Server)', model: 'Not connected',
+      currentTask: '0 / 23 Reels rendered (no API connected)', lastActivity: 'Reported limitation',
+      completed: 2, errors: 1,
+      instructions: 'Produce 9:16 ~15s Reels showcasing real Quiet Nook Goods items. Never fabricate completed video files.',
+      logs: ['[DEMO-WARN] No eligible free video-generation API configured. Honest shortfall reported.']
+    },
+    muse: {
+      id: 'muse', name: 'MUSE', role: 'Graphic Designer',
+      status: 'Standby (Demo)', enabled: true, provider: 'Configurable (Server)', model: 'Not connected',
+      currentTask: 'Drafting Linen Throw carousel preview', lastActivity: 'Sample draft queued',
+      completed: 5, errors: 0,
+      instructions: 'Create static posts and carousels matching Quiet Nook Goods warm cream, forest green, and sage aesthetic.',
+      logs: ['[DEMO] Prepared 2 sample static/carousel drafts for SENTRY inspection.']
+    },
+    sentry: {
+      id: 'sentry', name: 'SENTRY', role: 'Quality Controller',
+      status: 'Standby (Demo)', enabled: true, provider: 'Configurable (Server)', model: 'Not connected',
+      currentTask: 'Inspecting 2 sample drafts', lastActivity: 'QA checklist active',
+      completed: 6, errors: 0,
+      instructions: 'Independently check spelling, product accuracy, ratios, watermarks, and file integrity. Approval is not publish permission.',
+      logs: ['[DEMO] Enforced rule: SENTRY approval never triggers automatic publishing.']
+    },
+    orbit: {
+      id: 'orbit', name: 'ORBIT', role: 'Publishing Manager',
+      status: 'Locked (Approval Req.)', enabled: true, provider: 'Metricool (Pending API)', model: 'Not connected',
+      currentTask: '0 items cleared for publishing', lastActivity: 'Publishing gate locked',
+      completed: 0, errors: 0,
+      instructions: 'Prepare captions, hashtags, and Metricool schedules for Brand ID 9022092. Never publish without explicit owner approval.',
+      logs: ['[AUDIT] Publishing lock active. Owner approval required for every post.']
+    },
+    pulse: {
+      id: 'pulse', name: 'PULSE', role: 'Analytics Manager',
+      status: 'Awaiting Auth', enabled: true, provider: 'Metricool / IG / YT', model: 'Not connected',
+      currentTask: 'No authorized analytics feed connected', lastActivity: 'Zero fabricated metrics',
+      completed: 1, errors: 0,
+      instructions: 'Retrieve authorized Instagram (quietnookgoods) and YouTube (UCl0qAbKNKuNqEcYtaRP30aA) metrics. Never invent numbers.',
+      logs: ['[DEMO] Analytics feed unauthenticated; displaying null/placeholder telemetry only.']
+    }
+  },
+  tasks: [
+    { id: 'TSK-101', title: 'Draft Week 1 slow-living campaign brief', type: 'strategy', product: 'Ceramic Pour-Over Set', owner: 'nova', status: 'approved', notes: 'Sample brief' },
+    { id: 'TSK-102', title: 'Render 9:16 morning tea Reel (15s)', type: 'reel', product: 'Stoneware Mug Pair', owner: 'pixel', status: 'failed', notes: 'No video API key configured in Phase 1' },
+    { id: 'TSK-103', title: 'Design Sage Linen Throw carousel', type: 'carousel', product: 'Organic Linen Throw', owner: 'muse', status: 'awaiting_owner_approval', notes: 'SENTRY passed sample checks' },
+    { id: 'TSK-104', title: 'Verify product accuracy on Candle static post', type: 'static_post', product: 'Cedar & Moss Candle', owner: 'sentry', status: 'under_review', notes: 'Pending file inspection' },
+    { id: 'TSK-105', title: 'Prepare Metricool draft queue (Brand 9022092)', type: 'schedule', product: 'All Featured', owner: 'orbit', status: 'waiting', notes: 'Blocked until owner approval' },
+    { id: 'TSK-106', title: 'Check IG & YT OAuth/API scopes', type: 'analytics', product: 'Account Wide', owner: 'pulse', status: 'assigned', notes: 'Awaiting backend secrets' }
+  ],
+  library: [
+    { id: 'CNT-01', title: 'Organic Linen Throw — Carousel Draft', type: 'carousel', product: 'Organic Linen Throw', creator: 'muse', sentry: 'Approved by SENTRY', approval: 'pending', status: 'draft', campaign: 'Week 1 Slow Living', caption: 'Quiet mornings wrapped in breathable sage linen.', hashtags: '#QuietNookGoods #SlowLiving #LinenHome', isDemo: true },
+    { id: 'CNT-02', title: 'Cedar & Moss Candle — Promo Tile', type: 'static_post', product: 'Cedar & Moss Candle', creator: 'muse', sentry: 'Pending review', approval: 'pending', status: 'draft', campaign: 'Evening Wind-Down', caption: 'Grounded forest notes for unhurried evenings.', hashtags: '#QuietNookGoods #MinimalHome', isDemo: true },
+    { id: 'CNT-03', title: 'Stoneware Mug Reel (No Video File)', type: 'video_reel', product: 'Stoneware Mug Pair', creator: 'pixel', sentry: 'Needs correction', approval: 'pending', status: 'draft', campaign: 'Week 1 Reels', caption: 'Awaiting real video generator output.', hashtags: '#QuietNookGoods', isDemo: true }
+  ],
+  calendar: [
+    { date: '2026-12-21 (Mon)', item: 'Linen Throw Carousel (Draft)', owner: 'orbit', approval: 'Needs Owner Approval' },
+    { date: '2026-12-23 (Wed)', item: 'Reel Slot #1 — Blocked (No Video API)', owner: 'pixel', approval: 'Blocked / Shortfall' },
+    { date: '2026-12-25 (Fri)', item: 'Cedar Candle Static Post (QA)', owner: 'sentry', approval: 'Needs Owner Approval' }
+  ],
+  auditLog: [
+    '[AUDIT] Managed Autonomy enforced: auto-publishing is disabled.',
+    '[AUDIT] Existing Cloudflare sites (quiet-nook-goods, quiet-nook-ad-generator) are untouched.'
+  ]
+};
+
+window.QuietNookState = {
+  load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return structuredClone(INITIAL_STATE);
+      return { ...structuredClone(INITIAL_STATE), ...JSON.parse(raw) };
+    } catch {
+      return structuredClone(INITIAL_STATE);
+    }
+  },
+  save(state) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  },
+  reset() {
+    localStorage.removeItem(STORAGE_KEY);
+    return structuredClone(INITIAL_STATE);
+  }
+};
+
+window.showToast = function(msg) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+};
+```[cite: 20]
+
+#### `js/dashboard.js`
+```javascript
+window.renderDashboard = function(state) {
+  const completedReels = state.agents.pixel.completed;
+  const completedPosts = state.agents.muse.completed;
+  const pendingTasks = state.tasks.filter(t => !['published', 'failed'].includes(t.status)).length;
+  const failedTasks = state.tasks.filter(t => t.status === 'failed').length;
+  const awaitingApproval = state.library.filter(c => c.approval === 'pending' && c.sentry === 'Approved by SENTRY').length;
+
+  const kpis = [
+    { label: 'Monthly Target', value: `${completedReels + completedPosts} / 43`, sub: `Demo progress · Reels ${completedReels}/23 · Posts ${completedPosts}/20` },
+    { label: 'Pending Tasks', value: pendingTasks, sub: 'Shared task queue' },
+    { label: 'Failed / Shortfall', value: failedTasks, sub: 'Honest blocker reporting' },
+    { label: 'Awaiting Approval', value: awaitingApproval, sub: 'Owner gate active' }
+  ];
+  document.getElementById('kpi-grid').innerHTML = kpis.map(k => `
+    <div class="card">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('audit-log-list').innerHTML = state.auditLog.slice().reverse().slice(0, 8)
+    .map(line => `<div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:0.84rem;">${line}</div>`).join('');
+};
+```[cite: 19]
+
+#### `js/agents.js`
+```javascript
+window.renderAgents = function(state, openWorkspaceCb) {
+  const ids = ['nova', 'pixel', 'muse', 'sentry', 'orbit', 'pulse'];
+  const html = ids.map(id => {
+    const a = state.agents[id];
+    const errBadge = a.errors > 0 ? `<span class="badge badge-err">${a.errors} error</span>` : `<span class="badge badge-ok">0 errors</span>`;
+    return `
+      <div class="card agent-card" data-agent="${id}">
+        <div class="agent-head">
+          <div>
+            <h3>${a.name}</h3>
+            <div class="agent-meta">${a.role}</div>
+          </div>
+          <span class="badge badge-neutral">${a.status}</span>
+        </div>
+        <div style="font-size:0.86rem;"><strong>Current:</strong> ${a.currentTask}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;color:var(--text-muted);">
+          <span>Completed (demo): ${a.completed}</span>
+          ${errBadge}
+        </div>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('agents-grid').innerHTML = html;
+  document.getElementById('overview-agents-grid').innerHTML = html;
+
+  document.querySelectorAll('.agent-card').forEach(card => {
+    card.addEventListener('click', () => openWorkspaceCb(card.dataset.agent));
+  });
+};
+
+window.renderAgentWorkspace = function(state, agentId, onSave) {
+  const a = state.agents[agentId];
+  if (!a) return;
+  const tasks = state.tasks.filter(t => t.owner === agentId);
+  const el = document.getElementById('agent-workspace-content');
+  el.innerHTML = `
+    <div class="card">
+      <div class="agent-head">
+        <div>
+          <h2>${a.name} — ${a.role}</h2>
+          <div class="agent-meta">Independent workspace · Backend execution: Not connected (Phase 1)</div>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:0.86rem;">
+          <input type="checkbox" id="ws-enabled" ${a.enabled ? 'checked' : ''}> Enabled
+        </label>
+      </div>
+      <div class="grid-2" style="margin-top:14px;">
+        <div>
+          <label class="kpi-label">Direct Command (Queues Local Demo Task)</label>
+          <input id="ws-cmd" class="field" placeholder="e.g. Draft 3 slow-living hook ideas..." style="margin-top:6px;">
+          <div class="row-actions">
+            <button class="btn btn-primary" id="ws-send-cmd">Queue Local Command</button>
+          </div>
+        </div>
+        <div>
+          <label class="kpi-label">Model Configuration (Per-Agent)</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
+            <input id="ws-provider" class="field" value="${a.provider}" placeholder="Provider">
+            <input id="ws-model" class="field" value="${a.model}" placeholder="Model">
+          </div>
+          <div class="row-actions">
+            <button class="btn btn-sage" id="ws-save-cfg">Save Config</button>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:14px;">
+        <label class="kpi-label">System Instructions</label>
+        <textarea id="ws-instructions" rows="3" style="margin-top:6px;">${a.instructions}</textarea>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-top:16px;">
+      <div class="card">
+        <h3>Agent Tasks (${tasks.length})</h3>
+        <ul style="padding-left:18px;margin:10px 0 0;font-size:0.88rem;">
+          ${tasks.map(t => `<li><strong>${t.id}</strong>: ${t.title} <span class="badge badge-neutral">${t.status}</span></li>`).join('') || '<li>No tasks assigned.</li>'}
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Activity & Error Log</h3>
+        <div style="margin-top:8px;font-size:0.84rem;">
+          ${a.logs.slice().reverse().map(l => `<div style="padding:5px 0;border-bottom:1px solid var(--border);">${l}</div>`).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('ws-send-cmd').onclick = () => {
+    const cmd = document.getElementById('ws-cmd').value.trim();
+    if (!cmd) return;
+    const id = 'TSK-' + Math.floor(200 + Math.random() * 799);
+    state.tasks.unshift({ id, title: cmd, type: 'direct_command', product: 'Quiet Nook Goods', owner: agentId, status: 'waiting', notes: 'Queued locally in Phase 1 UI' });
+    a.logs.push(`[DEMO-CMD] Owner queued: "${cmd}" (awaiting Phase 2 backend).`);
+    state.auditLog.push(`[AUDIT] Direct command queued for ${a.name}: "${cmd}"`);
+    onSave();
+    window.renderAgentWorkspace(state, agentId, onSave);
+    window.showToast(`Command queued for ${a.name} (local demo only)`);
+  };
+
+  document.getElementById('ws-save-cfg').onclick = () => {
+    a.enabled = document.getElementById('ws-enabled').checked;
+    a.provider = document.getElementById('ws-provider').value.trim() || 'Configurable (Server)';
+    a.model = document.getElementById('ws-model').value.trim() || 'Not connected';
+    a.instructions = document.getElementById('ws-instructions').value.trim();
+    a.logs.push(`[CONFIG] Updated local model config (${a.provider} / ${a.model}).`);
+    onSave();
+    window.showToast(`Saved ${a.name} configuration locally`);
+  };
+};
+```[cite: 18]
+
+#### `js/tasks.js`
+```javascript
+window.renderTasks = function(state, onSave) {
+  const filter = document.getElementById('task-status-filter')?.value || 'all';
+  const rows = state.tasks.filter(t => filter === 'all' || t.status === filter);
+  document.getElementById('tasks-tbody').innerHTML = rows.map(t => `
+    <tr>
+      <td><strong>${t.id}</strong></td>
+      <td>${t.title}<div style="font-size:0.78rem;color:var(--text-muted);">${t.product || ''} · ${t.notes || ''}</div></td>
+      <td><span class="badge badge-neutral">${t.owner.toUpperCase()}</span></td>
+      <td><span class="badge ${t.status === 'failed' ? 'badge-err' : 'badge-warn'}">${t.status.replaceAll('_', ' ')}</span></td>
+      <td>
+        <select data-task-id="${t.id}" class="task-status-select" style="width:auto;padding:5px 8px;font-size:0.8rem;">
+          ${['waiting','assigned','running','under_review','needs_correction','awaiting_owner_approval','approved','scheduled','published','failed']
+            .map(s => `<option value="${s}" ${t.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+        </select>
+      </td>
+    </tr>
+  `).join('');
+
+  document.querySelectorAll('.task-status-select').forEach(sel => {
+    sel.onchange = () => {
+      const task = state.tasks.find(x => x.id === sel.dataset.taskId);
+      if (!task) return;
+      if (sel.value === 'published') {
+        window.showToast('Blocked: Use Approval Centre to explicitly approve before publishing.');
+        sel.value = task.status;
+        return;
+      }
+      task.status = sel.value;
+      state.auditLog.push(`[AUDIT] Task ${task.id} set to ${task.status} (demo).`);
+      onSave();
+      window.renderTasks(state, onSave);
+    };
+  });
+};
+```[cite: 17]
+
+#### `js/approvals.js`
+```javascript
+window.renderLibraryAndApprovals = function(state, onSave) {
+  const libEl = document.getElementById('library-grid');
+  libEl.innerHTML = state.library.map(item => `
+    <div class="card">
+      <div class="media-preview">
+        <strong>${item.type === 'video_reel' ? 'Video Reel Slot (9:16, ~15s)' : 'Static / Carousel Preview'}</strong>
+        <span>${item.isDemo ? 'Demo Placeholder — No Real Media File Attached' : 'Verified File'}</span>
+      </div>
+      <h3 style="margin-top:12px;">${item.title}</h3>
+      <div class="agent-meta" style="margin:4px 0 8px;">Product: ${item.product} · Agent: ${item.creator.toUpperCase()}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <span class="badge badge-neutral">SENTRY: ${item.sentry}</span>
+        <span class="badge ${item.approval === 'approved' ? 'badge-ok' : 'badge-warn'}">Owner: ${item.approval}</span>
+      </div>
+      <p style="font-size:0.84rem;color:var(--text-muted);margin:0;">${item.caption}</p>
+    </div>
+  `).join('');
+
+  const appEl = document.getElementById('approvals-list');
+  appEl.innerHTML = state.library.map(item => `
+    <div class="card" style="margin-bottom:14px;">
+      <div class="agent-head">
+        <div>
+          <h3>${item.title}</h3>
+          <div class="agent-meta">Type: ${item.type} · Product: ${item.product} · Responsible: ${item.creator.toUpperCase()} · SENTRY: ${item.sentry}</div>
+        </div>
+        <span class="badge ${item.approval === 'approved' ? 'badge-ok' : 'badge-warn'}">Owner Status: ${item.approval}</span>
+      </div>
+      <p style="margin:10px 0 6px;font-size:0.9rem;"><strong>Caption:</strong> ${item.caption}</p>
+      <p style="margin:0 0 10px;font-size:0.82rem;color:var(--text-muted);"><strong>Hashtags:</strong> ${item.hashtags}</p>
+      <div class="row-actions">
+        <button class="btn btn-primary" data-approve="${item.id}">Approve (Clears for ORBIT Prep)</button>
+        <button class="btn" data-changes="${item.id}">Request Changes</button>
+        <button class="btn" data-reject="${item.id}">Reject</button>
+      </div>
+    </div>
+  `).join('');
+
+  appEl.querySelectorAll('[data-approve]').forEach(btn => btn.onclick = () => {
+    const item = state.library.find(x => x.id === btn.dataset.approve);
+    item.approval = 'approved';
+    state.auditLog.push(`[AUDIT] Owner APPROVED "${item.title}" for ORBIT prep (no auto-publish).`);
+    onSave();
+    window.renderLibraryAndApprovals(state, onSave);
+    window.showToast('Approved for ORBIT preparation (still no auto-publish)');
+  });
+  appEl.querySelectorAll('[data-changes]').forEach(btn => btn.onclick = () => {
+    const item = state.library.find(x => x.id === btn.dataset.changes);
+    item.approval = 'changes_requested';
+    item.sentry = 'Needs correction';
+    state.auditLog.push(`[AUDIT] Owner requested changes on "${item.title}".`);
+    onSave();
+    window.renderLibraryAndApprovals(state, onSave);
+  });
+  appEl.querySelectorAll('[data-reject]').forEach(btn => btn.onclick = () => {
+    const item = state.library.find(x => x.id === btn.dataset.reject);
+    item.approval = 'rejected';
+    state.auditLog.push(`[AUDIT] Owner REJECTED "${item.title}".`);
+    onSave();
+    window.renderLibraryAndApprovals(state, onSave);
+  });
+};
+
+window.renderCalendarAndAnalytics = function(state) {
+  document.getElementById('calendar-grid').innerHTML = state.calendar.map(c => `
+    <div class="cal-day">
+      <strong>${c.date}</strong>
+      <div style="font-size:0.86rem;">${c.item}</div>
+      <div style="margin-top:8px;"><span class="badge badge-warn">${c.approval}</span></div>
+    </div>
+  `).join('');
+
+  document.getElementById('analytics-cards').innerHTML = `
+    <div class="card"><div class="kpi-label">Instagram (@quietnookgoods)</div><div class="kpi-value">—</div><div class="kpi-sub">Not connected · Zero fabricated metrics</div></div>
+    <div class="card"><div class="kpi-label">YouTube (UCl0qAbKNKuNqEcYtaRP30aA)</div><div class="kpi-value">—</div><div class="kpi-sub">Not connected · OAuth/API required</div></div>
+    <div class="card"><div class="kpi-label">Metricool (Brand 9022092)</div><div class="kpi-value">—</div><div class="kpi-sub">Timezone: Asia/Calcutta · Pending API</div></div>
+  `;
+};
+```[cite: 16]
+
+#### `js/settings.js`
+```javascript
+window.initSettingsAndCommand = function(state, onSave, refreshAll) {
+  const form = document.getElementById('nova-command-form');
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const input = document.getElementById('nova-command-input');
+    const cmd = input.value.trim();
+    if (!cmd) return;
+    const id = 'TSK-' + Math.floor(300 + Math.random() * 699);
+    state.tasks.unshift({ id, title: cmd, type: 'nova_directive', product: 'Quiet Nook Goods', owner: 'nova', status: 'waiting', notes: 'Logged via Command NOVA (Phase 1 UI)' });
+    state.agents.nova.logs.push(`[DEMO-CMD] "${cmd}"`);
+    state.auditLog.push(`[AUDIT] Command NOVA: "${cmd}"`);
+    input.value = '';
+    onSave();
+    refreshAll();
+    window.showToast('Directive logged for NOVA (local demo)');
+  };
+
+  document.getElementById('reset-demo-btn').onclick = () => {
+    const fresh = window.QuietNookState.reset();
+    Object.keys(state).forEach(k => delete state[k]);
+    Object.assign(state, fresh);
+    refreshAll();
+    window.showToast('Demo state reset');
+  };
+};
+```[cite: 15]
+
+### 4. Agent Configs, Backend Scaffold & Database
+
+#### `agents/*.js` (JSON metadata per agent)
+* `agents/nova.js`[cite: 14]
+```json
+{
+  "id": "nova",
+  "name": "NOVA",
+  "role": "Creative Director",
+  "monthlyTarget": null,
+  "operatingMode": "managed_autonomy",
+  "instructions": "Plan monthly/weekly strategy, assign PIXEL & MUSE, review PULSE insights.",
+  "backendConnected": false
+}
