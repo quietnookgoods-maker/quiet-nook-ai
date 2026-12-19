@@ -117,7 +117,9 @@ document.getElementById('ws-send-cmd').onclick = () => {
 };
   };
 
-  document.getElementById('ws-save-cfg').onclick = () => {
+ const saveCfgBtn = document.getElementById('ws-save-cfg');
+if (saveCfgBtn) {
+  saveCfgBtn.onclick = () => {
     a.enabled = document.getElementById('ws-enabled').checked;
     a.provider = document.getElementById('ws-provider').value.trim() || 'Configurable (Server)';
     a.model = document.getElementById('ws-model').value.trim() || 'Not connected';
@@ -126,3 +128,4 @@ document.getElementById('ws-send-cmd').onclick = () => {
     onSave();
     window.showToast(`Saved ${a.name} configuration locally`);
   };
+}
