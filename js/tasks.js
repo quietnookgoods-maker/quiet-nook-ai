@@ -26,9 +26,27 @@ window.renderTasks = function(state, onSave) {
         return;
       }
       task.status = sel.value;
-      state.auditLog.push(`[AUDIT] Task ${task.id} set to ${task.status} (demo).`);
-      onSave();
-      window.renderTasks(state, onSave);
+    state.auditLog.push(`[AUDIT] Task ${task.id} set to ${task.status} (demo).`);
+    onSave();
+    window.renderTasks(state, onSave);
+```[cite: 16]
+
+And replace them with this:
+    task.status = sel.value;
+    state.auditLog.push(`[AUDIT] Task ${task.id} set to ${task.status}.`);
+    onSave();
+    window.renderTasks(state, onSave);
+
+    if (window.QuietNookAPI?.updateTaskStatus) {
+      window.QuietNookAPI.updateTaskStatus(task.id, task.status)
+        .then(() => {
+          if (window.showToast) window.showToast(`Saved ${task.id} → ${task.status} to D1`);
+        })
+        .catch((err) => {
+          console.error(err);
+          if (window.showToast) window.showToast(`D1 sync failed for ${task.id}`);
+        });
+    };
     };
   });
 };

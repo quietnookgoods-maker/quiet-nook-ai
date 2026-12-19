@@ -211,3 +211,26 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
   }
 });
+window.QuietNookAPI = window.QuietNookAPI || {
+  baseUrl: 'https://quiet-nook-ai-worker.quietnook-ai.workers.dev',
+};
+
+window.QuietNookAPI.createTask = async function(payload) {
+  const res = await fetch(`${this.baseUrl}/api/tasks`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(`createTask failed: ${res.status}`);
+  return res.json();
+};
+
+window.QuietNookAPI.updateTaskStatus = async function(taskId, status) {
+  const res = await fetch(`${this.baseUrl}/api/tasks/${encodeURIComponent(taskId)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status }),
+  });
+  if (!res.ok) throw new Error(`updateTaskStatus failed: ${res.status}`);
+  return res.json();
+};

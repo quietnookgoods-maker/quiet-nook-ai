@@ -84,16 +84,37 @@ window.renderAgentWorkspace = function(state, agentId, onSave) {
     </div>
   `;
 
-  document.getElementById('ws-send-cmd').onclick = () => {
-    const cmd = document.getElementById('ws-cmd').value.trim();
-    if (!cmd) return;
-    const id = 'TSK-' + Math.floor(200 + Math.random() * 799);
-    state.tasks.unshift({ id, title: cmd, type: 'direct_command', product: 'Quiet Nook Goods', owner: agentId, status: 'waiting', notes: 'Queued locally in Phase 1 UI' });
-    a.logs.push(`[DEMO-CMD] Owner queued: "${cmd}" (awaiting Phase 2 backend).`);
-    state.auditLog.push(`[AUDIT] Direct command queued for ${a.name}: "${cmd}"`);
-    onSave();
-    window.renderAgentWorkspace(state, agentId, onSave);
-    window.showToast(`Command queued for ${a.name} (local demo only)`);
+document.getElementById('ws-send-cmd').onclick = () => {
+  const cmd = document.getElementById('ws-cmd').value.trim();
+  if (!cmd) return;
+  const id = 'TSK-' + Math.floor(200 + Math.random() * 799);
+  const newTask = {
+    id,
+    title: cmd,
+    type: 'direct_command',
+    product: 'Quiet Nook Goods',
+    owner: agentId,
+    status: 'waiting',
+    notes: 'Sent from Agent Workspace'
+  };
+  state.tasks.unshift(newTask);
+  a.logs.push(`[DIRECT] Owner queued: "${cmd}"`);
+  state.auditLog.push(`[AUDIT] Direct command queued for ${a.name}: "${cmd}"`);
+  onSave();
+  window.renderAgentWorkspace(state, agentId, onSave);
+  window.showToast(`Command queued for ${a.name}`);
+
+  if (window.QuietNookAPI?.createTask) {
+    window.QuietNookAPI.createTask(newTask)
+      .then(() => {
+        if (window.showToast) window.showToast(`Saved ${id} to Cloudflare D1`);
+      })
+      .catch((err) => {
+        console.error(err);
+        if (window.showToast) window.showToast(`D1 sync failed for ${id}`);
+      });
+  }
+};
   };
 
   document.getElementById('ws-save-cfg').onclick = () => {
