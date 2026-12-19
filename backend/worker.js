@@ -131,12 +131,24 @@ export default {
       }
 
       const output = aiData?.candidates?.[0]?.content?.parts?.[0]?.text || "No output generated.";
-
+const draftId = `draft_${Date.now()}`;
+await env.DB.prepare(
+  `INSERT INTO content_drafts (id, task_id, agent_id, product_name, draft_type, content, status)
+   VALUES (?, ?, ?, ?, 'reel_script', ?, 'pending_approval')`
+)
+  .bind(
+    draftId,
+    task_id,
+    task.owner_agent_id,
+    task.product_name || "Quiet Nook Goods",
+    output
+  )
+  .run();
       await env.DB.prepare("UPDATE tasks SET status = 'awaiting_owner_approval' WHERE id = ?")
         .bind(task_id)
         .run();
 
-      return json({ ok: true, task_id, agent: agent.name, output });
+     return json({ ok: true, task_id, draft_id: draftId, agent: agent.name, output });
     }
         return json({ ok: true, logs: results });
       }
