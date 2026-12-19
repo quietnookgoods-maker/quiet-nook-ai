@@ -216,20 +216,20 @@ window.QuietNookAPI = window.QuietNookAPI || {
 };
 
 window.QuietNookAPI.createTask = async function(payload) {
-  const res = await fetch(`${this.baseUrl}/api/tasks`, {
+  const res = await fetch(`${window.QUIET_NOOK_API_BASE}/api/tasks`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(payload)
   });
   if (!res.ok) throw new Error(`createTask failed: ${res.status}`);
   return res.json();
 };
 
 window.QuietNookAPI.updateTaskStatus = async function(taskId, status) {
-  const res = await fetch(`${this.baseUrl}/api/tasks/${encodeURIComponent(taskId)}`, {
+  const res = await fetch(`${window.QUIET_NOOK_API_BASE}/api/tasks/${encodeURIComponent(taskId)}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ status }),
+    body: JSON.stringify({ status })
   });
   if (!res.ok) throw new Error(`updateTaskStatus failed: ${res.status}`);
   return res.json();
