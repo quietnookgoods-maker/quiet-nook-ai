@@ -90,11 +90,15 @@ export default {
         return json({ ok: true, id, content_id, decision, decided_at: now });
       }
 
-      if (path === "/api/logs" && request.method === "GET") {
-        const { results } = await env.DB.prepare(
-          "SELECT id, agent_id, level, message, task_id, created_at FROM agent_logs ORDER BY id DESC LIMIT 50"
-        ).all();
-        if (path === "/api/agents/run" && request.method === "POST") {
+    if (path === "/api/logs" && request.method === "GET") {
+  const { results } = await env.DB.prepare(
+    "SELECT id, agent_id, level, message, task_id, created_at FROM agent_logs ORDER BY id DESC LIMIT 50"
+  ).all();
+  return json({ ok: true, logs: results });
+}
+
+if (path === "/api/agents/run" && request.method === "POST") {
+  const { task_id } = await request.json();
       const { task_id } = await request.json();
 
       const task = await env.DB.prepare("SELECT * FROM tasks WHERE id = ?")
