@@ -152,8 +152,6 @@ await env.DB.prepare(
 
      return json({ ok: true, task_id, draft_id: draftId, agent: agent.name, output });
     }
-        return json({ ok: true, logs: results });
-      }
     } catch (err) {
       return json({ ok: false, error: err.message }, 500);
     }
