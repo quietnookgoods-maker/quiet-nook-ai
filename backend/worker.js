@@ -99,8 +99,6 @@ export default {
 
 if (path === "/api/agents/run" && request.method === "POST") {
   const { task_id } = await request.json();
-      const { task_id } = await request.json();
-
       const task = await env.DB.prepare("SELECT * FROM tasks WHERE id = ?")
         .bind(task_id)
         .first();
