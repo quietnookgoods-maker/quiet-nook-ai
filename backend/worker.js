@@ -94,6 +94,50 @@ export default {
         const { results } = await env.DB.prepare(
           "SELECT id, agent_id, level, message, task_id, created_at FROM agent_logs ORDER BY id DESC LIMIT 50"
         ).all();
+        if (path === "/api/agents/run" && request.method === "POST") {
+      const { task_id } = await request.json();
+
+      const task = await env.DB.prepare("SELECT * FROM tasks WHERE id = ?")
+        .bind(task_id)
+        .first();
+      if (!task) {
+        return json({ ok: false, error: "Task not found" }, 404);
+      }
+
+      const agent = await env.DB.prepare("SELECT * FROM agents WHERE id = ?")
+        .bind(task.owner_agent_id)
+        .first();
+      if (!agent) {
+        return json({ ok: false, error: "Agent not found" }, 404);
+      }
+
+      const prompt = `Task: ${task.title}\nProduct: ${task.product_name || "Quiet Nook Goods"}\nNotes: ${task.notes || ""}`;
+
+      const aiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${env.GEMINI_API_KEY}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: agent.system_instructions }] },
+            contents: [{ parts: [{ text: prompt }] }],
+          }),
+        }
+      );
+
+      const aiData = await aiRes.json();
+      if (!aiRes.ok) {
+        return json({ ok: false, error: aiData }, aiRes.status);
+      }
+
+      const output = aiData?.candidates?.[0]?.content?.parts?.[0]?.text || "No output generated.";
+
+      await env.DB.prepare("UPDATE tasks SET status = 'awaiting_owner_approval' WHERE id = ?")
+        .bind(task_id)
+        .run();
+
+      return json({ ok: true, task_id, agent: agent.name, output });
+    }
         return json({ ok: true, logs: results });
       }
     } catch (err) {
