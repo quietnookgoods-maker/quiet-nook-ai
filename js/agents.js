@@ -126,4 +126,3 @@ document.getElementById('ws-send-cmd').onclick = () => {
     onSave();
     window.showToast(`Saved ${a.name} configuration locally`);
   };
-};
