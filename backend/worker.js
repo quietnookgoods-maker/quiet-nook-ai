@@ -1,4 +1,4 @@
-﻿const CORS_HEADERS = {
+const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
@@ -55,14 +55,16 @@ export default {
         ).all();
         return json({ ok: true, content: results });
       }
-if (path === "/api/drafts" && request.method === "GET") {
-  const { results } = await env.DB.prepare(
-    `SELECT id, task_id, agent_id, product_name, draft_type, content, status, created_at
-     FROM content_drafts
-     ORDER BY created_at DESC`
-  ).all();
-  return json({ ok: true, drafts: results ?? [] });
-}
+
+      if (path === "/api/drafts" && request.method === "GET") {
+        const { results } = await env.DB.prepare(
+          `SELECT id, task_id, agent_id, product_name, draft_type, content, status, created_at
+           FROM content_drafts
+           ORDER BY created_at DESC`
+        ).all();
+        return json({ ok: true, drafts: results ?? [] });
+      }
+
       if (path === "/api/approvals" && request.method === "GET") {
         const { results } = await env.DB.prepare(
           "SELECT a.id, a.content_id, a.decision, a.owner_notes, a.decided_at, c.title, c.product_name, c.owner_approval_status FROM approvals a LEFT JOIN content_items c ON a.content_id = c.id ORDER BY a.created_at DESC"
@@ -73,7 +75,6 @@ if (path === "/api/drafts" && request.method === "GET") {
       if (path === "/api/approvals" && request.method === "POST") {
         const body = await request.json();
         const { id, content_id, decision, owner_notes = "" } = body || {};
-
         if (!id || !content_id || !["approved", "rejected"].includes(decision)) {
           return json(
             { ok: false, error: "Provide id, content_id, and decision ('approved' or 'rejected')." },
@@ -97,131 +98,103 @@ if (path === "/api/drafts" && request.method === "GET") {
         return json({ ok: true, id, content_id, decision, decided_at: now });
       }
 
-    if (path === "/api/logs" && request.method === "GET") {
-  const { results } = await env.DB.prepare(
-    "SELECT id, agent_id, level, message, task_id, created_at FROM agent_logs ORDER BY id DESC LIMIT 50"
-  ).all();
-  return json({ ok: true, logs: results });
-}
-
-if (path === "/api/agents/run" && request.method === "POST") {
-  const { task_id } = await request.json();
-      const task = await env.DB.prepare("SELECT * FROM tasks WHERE id = ?")
-        .bind(task_id)
-        .first();
-      if (!task) {
-        return json({ ok: false, error: "Task not found" }, 404);
+      if (path === "/api/logs" && request.method === "GET") {
+        const { results } = await env.DB.prepare(
+          "SELECT id, agent_id, level, message, task_id, created_at FROM agent_logs ORDER BY id DESC LIMIT 50"
+        ).all();
+        return json({ ok: true, logs: results });
       }
 
-      const agent = await env.DB.prepare("SELECT * FROM agents WHERE id = ?")
-        .bind(task.owner_agent_id)
-        .first();
-      if (!agent) {
-        return json({ ok: false, error: "Agent not found" }, 404);
-      }
-
-      const prompt = `Task: ${task.title}\nProduct: ${task.product_name || "Quiet Nook Goods"}\nNotes: ${task.notes || ""}`;
-
-      const aiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${env.GEMINI_API_KEY}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: agent.system_instructions }] },
-            contents: [{ parts: [{ text: prompt }] }],
-          }),
+      if (path === "/api/agents/run" && request.method === "POST") {
+        const { task_id } = await request.json();
+        const task = await env.DB.prepare("SELECT * FROM tasks WHERE id = ?")
+          .bind(task_id)
+          .first();
+        if (!task) {
+          return json({ ok: false, error: "Task not found" }, 404);
         }
-      );
 
-      const aiData = await aiRes.json();
-      if (!aiRes.ok) {
-        return json({ ok: false, error: aiData }, aiRes.status);
+        const agent = await env.DB.prepare("SELECT * FROM agents WHERE id = ?")
+          .bind(task.owner_agent_id)
+          .first();
+        if (!agent) {
+          return json({ ok: false, error: "Agent not found" }, 404);
+        }
+
+        const prompt = `Task: ${task.title}\nProduct: ${task.product_name || "Quiet Nook Goods"}\nNotes: ${task.notes || ""}`;
+        const aiRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${env.GEMINI_API_KEY}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: agent.system_instructions }] },
+              contents: [{ parts: [{ text: prompt }] }],
+            }),
+          }
+        );
+
+        const aiData = await aiRes.json();
+        if (!aiRes.ok) {
+          return json({ ok: false, error: aiData }, aiRes.status);
+        }
+
+        const output =
+          aiData?.candidates?.[0]?.content?.parts?.[0]?.text || "No output generated.";
+        const draftId = `draft_${Date.now()}`;
+
+        await env.DB.prepare(
+          `INSERT INTO content_drafts (id, task_id, agent_id, product_name, draft_type, content, status)
+           VALUES (?, ?, ?, ?, 'reel_script', ?, 'pending_approval')`
+        )
+          .bind(draftId, task_id, task.owner_agent_id, task.product_name || "Quiet Nook Goods", output)
+          .run();
+
+        await env.DB.prepare("UPDATE tasks SET status = 'awaiting_owner_approval' WHERE id = ?")
+          .bind(task_id)
+          .run();
+
+        return json({ ok: true, task_id, draft_id: draftId, agent: agent.name, output });
       }
 
-      const output = aiData?.candidates?.[0]?.content?.parts?.[0]?.text || "No output generated.";
-const draftId = `draft_${Date.now()}`;
-await env.DB.prepare(
-  `INSERT INTO content_drafts (id, task_id, agent_id, product_name, draft_type, content, status)
-   VALUES (?, ?, ?, ?, 'reel_script', ?, 'pending_approval')`
-)
-  .bind(
-    draftId,
-    task_id,
-    task.owner_agent_id,
-    task.product_name || "Quiet Nook Goods",
-    output
-  )
-  .run();
-      await env.DB.prepare("UPDATE tasks SET status = 'awaiting_owner_approval' WHERE id = ?")
-        .bind(task_id)
-        .run();
+      if (path === "/api/media/draft" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const { draft_id, media_url, media_type = "image", provider = "manual_upload" } = body || {};
+        if (!draft_id || !media_url) {
+          return json({ ok: false, error: "Provide draft_id and media_url." }, 400);
+        }
 
-     return json({ ok: true, task_id, draft_id: draftId, agent: agent.name, output });
-    }
-    } catch (err) {}
+        const existing = await env.DB.prepare(
+          "SELECT id, task_id FROM content_drafts WHERE id = ?"
+        )
+          .bind(draft_id)
+          .first();
+        if (!existing) {
+          return json({ ok: false, error: "Draft not found" }, 404);
+        }
 
-    if (path === "/api/media/draft" && request.method === "POST") {
-      const body = await request.json().catch(() => ({}));
-      const { draft_id, media_url, media_type = "image", provider = "manual_upload" } = body || {};
-      if (!draft_id || !media_url) {
-        return json({ ok: false, error: "Provide draft_id and media_url." }, 400);
-      }
-      const existing = await env.DB.prepare("SELECT id, task_id FROM content_drafts WHERE id = ?")
-        .bind(draft_id).first();
-      if (!existing) {
-        return json({ ok: false, error: "Draft not found" }, 404);
-      }
-      const mediaId = `media_${Date.now()}`;
-      await env.DB.prepare(
-        `INSERT INTO agent_logs (agent_id, level, message, task_id, is_demo)
-         VALUES ('agent_pixel', 'info', ?, ?, 0)`
-      ).bind(`Attached ${media_type} draft (${mediaId}) via ${provider}: ${media_url}`, existing.task_id).run();
-      return json({
-        ok: true,
-        media_id: mediaId,
-        draft_id,
-        media_type,
-        media_url,
-        media_status: "draft_ready",
-        publish_status: "locked"
-      });
-    } }
+        const mediaId = `media_${Date.now()}`;
+        await env.DB.prepare(
+          `INSERT INTO agent_logs (agent_id, level, message, task_id, is_demo)
+           VALUES ('agent_pixel', 'info', ?, ?, 0)`
+        )
+          .bind(`Attached ${media_type} draft (${mediaId}) via ${provider}: ${media_url}`, existing.task_id)
+          .run();
 
-    if (path === "/api/media/draft" && request.method === "POST") {
-      const body = await request.json().catch(() => ({}));
-      const { draft_id, media_url, media_type = "image", provider = "manual_upload" } = body || {};
-      if (!draft_id || !media_url) {
-        return json({ ok: false, error: "Provide draft_id and media_url." }, 400);
+        return json({
+          ok: true,
+          media_id: mediaId,
+          draft_id,
+          media_type,
+          media_url,
+          media_status: "draft_ready",
+          publish_status: "locked",
+        });
       }
-      const existing = await env.DB.prepare("SELECT id, task_id FROM content_drafts WHERE id = ?")
-        .bind(draft_id).first();
-      if (!existing) {
-        return json({ ok: false, error: "Draft not found" }, 404);
-      }
-      const mediaId = `media_${Date.now()}`;
-      await env.DB.prepare(
-        `INSERT INTO agent_logs (agent_id, level, message, task_id, is_demo)
-         VALUES ('agent_pixel', 'info', ?, ?, 0)`
-      ).bind(`Attached ${media_type} draft (${mediaId}) via ${provider}: ${media_url}`, existing.task_id).run();
-      return json({
-        ok: true,
-        media_id: mediaId,
-        draft_id,
-        media_type,
-        media_url,
-        media_status: "draft_ready",
-        publish_status: "locked"
-      });
-    }
-  } catch (err) {
-  } catch (err) {
+
+      return json({ ok: false, error: "Not found" }, 404);
+    } catch (err) {
       return json({ ok: false, error: err.message }, 500);
     }
-
-    return new Response("Quiet Nook AI API. Available routes: /api/health, /api/agents, /api/tasks, /api/content, /api/approvals, /api/logs", {
-      status: 200,
-      headers: CORS_HEADERS,
-    });
   },
 };
