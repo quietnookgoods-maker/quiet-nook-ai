@@ -97,69 +97,139 @@ export default {
 
         return json({ ok: true, id, content_id, decision, decided_at: now });
       }
-if (path === "/api/publish/queue" && request.method === "POST") {
-  const body = await request.json().catch(() => ({}));
-  const {
-    content_id,
-    media_url,
-    scheduled_for = "",
-    channel = "instagram",
-    owner_confirm = false,
-  } = body || {};
 
-  if (!content_id || !media_url || owner_confirm !== true) {
-    return json(
-      {
-        ok: false,
-        error: "Publish gate locked: provide content_id, media_url, and owner_confirm: true.",
-      },
-      400
-    );
-  }
+      if (path === "/api/publish/queue" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const {
+          content_id,
+          media_url,
+          scheduled_for = "",
+          channel = "instagram",
+          owner_confirm = false,
+        } = body || {};
 
-  const approval = await env.DB.prepare(
-    "SELECT decision FROM approvals WHERE content_id = ? ORDER BY decided_at DESC LIMIT 1"
-  )
-    .bind(content_id).first();
-  if (!approval || approval.decision !== "approved") {
-    return json(
-      {
-        ok: false,
-        error: "Publish gate locked: item is not owner-approved.",
-      },
-      403
-    );
-  }
+        if (!content_id || !media_url || owner_confirm !== true) {
+          return json(
+            {
+              ok: false,
+              error: "Publish gate locked: provide content_id, media_url, and owner_confirm: true.",
+            },
+            400
+          );
+        }
 
-  const queueId = `pub_${content_id}_${Date.now()}`;
-  const now = new Date().toISOString();
+        const approval = await env.DB.prepare(
+          "SELECT decision FROM approvals WHERE content_id = ? ORDER BY decided_at DESC LIMIT 1"
+        )
+          .bind(content_id)
+          .first();
+        if (!approval || approval.decision !== "approved") {
+          return json(
+            {
+              ok: false,
+              error: "Publish gate locked: item is not owner-approved.",
+            },
+            403
+          );
+        }
 
-  await env.DB.batch([
-    env.DB.prepare(
-      "INSERT INTO agent_logs (agent_id, level, message, task_id, is_demo) VALUES ('agent_orbit', 'info', ?, NULL, 0)"
-    ).bind(
-      `Queued ${content_id} for Metricool Brand 9022092 (Asia/Calcutta, ${channel}) with media ${media_url}${scheduled_for ? ` at ${scheduled_for}` : ""}.`
-    ),
-  ]);
+        const queueId = `pub_${content_id}_${Date.now()}`;
+        const now = new Date().toISOString();
 
-  return json({
-    ok: true,
-    queue_id: queueId,
-    content_id,
-    brand_id: "9022092",
-    timezone: "Asia/Calcutta",
-    channel,
-    media_url,
-    scheduled_for: scheduled_for || null,
-    publish_status: "queued_draft_only",
-    queued_at: now,
-  });
-}
+        await env.DB.batch([
+          env.DB.prepare(
+            "INSERT INTO agent_logs (agent_id, level, message, task_id, is_demo) VALUES ('agent_orbit', 'info', ?, NULL, 0)"
+          ).bind(
+            `Queued ${content_id} for Metricool Brand 9022092 (Asia/Calcutta, ${channel}) with media ${media_url}${scheduled_for ? ` at ${scheduled_for}` : ""}.`
+          ),
+        ]);
+
+        return json({
+          ok: true,
+          queue_id: queueId,
+          content_id,
+          brand_id: "9022092",
+          timezone: "Asia/Calcutta",
+          channel,
+          media_url,
+          scheduled_for: scheduled_for || null,
+          publish_status: "queued_draft_only",
+          queued_at: now,
+        });
+      }
+
       if (path === "/api/logs" && request.method === "GET") {
         const { results } = await env.DB.prepare(
           "SELECT id, agent_id, level, message, task_id, created_at FROM agent_logs ORDER BY id DESC LIMIT 50"
         ).all();
         return json({ ok: true, logs: results });
+      }
+
+      if (path === "/api/agents/generate-draft" && request.method === "POST") {
+        try {
+          const body = await request.json().catch(() => ({}));
+          const product = body.product || "Ribbed Pillar Candle";
+          const format = body.format || "Photo Post";
+          const taskId = body.task_id || null;
+
+          if (!env.GEMINI_API_KEY) {
+            return json({ ok: false, error: "GEMINI_API_KEY is not configured" }, 500);
+          }
+
+          const prompt = `You are NOVA (Creative Director) and MUSE (Copywriter) for Quiet Nook Goods, an Indian e-commerce brand selling aesthetic craft kits and decorative candles.
+Create 1 Instagram ${format} draft for: "${product}".
+Return ONLY valid JSON with these exact keys:
+{
+  "title": "short internal content title",
+  "hook": "first 1-line hook",
+  "caption": "warm, cozy Instagram caption with a clear CTA",
+  "hashtags": "#QuietNookGoods ... (5-8 relevant tags)",
+  "visual_prompt": "detailed photography or Reel scene direction for PIXEL"
+}`;
+
+          const geminiRes = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${env.GEMINI_API_KEY}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { responseMimeType: "application/json" },
+              }),
+            }
+          );
+
+          const geminiData = await geminiRes.json().catch(() => ({}));
+          if (!geminiRes.ok) {
+            return json({ ok: false, step: "gemini", error: geminiData }, geminiRes.status);
+          }
+
+          const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+          let draft;
+          try {
+            draft = JSON.parse(rawText);
+          } catch {
+            draft = { title: "Draft", hook: "", caption: rawText, hashtags: "", visual_prompt: "" };
+          }
+
+          const draftId = `draft_${Date.now()}`;
+          const draftType = format.toLowerCase().includes("reel") ? "reel_script" : "photo_post";
+
+          await env.DB.batch([
+            env.DB.prepare(
+              `INSERT INTO content_drafts (id, task_id, agent_id, product_name, draft_type, content, status)
+               VALUES (?, ?, 'agent_muse', ?, ?, ?, 'pending_approval')`
+            ).bind(draftId, taskId, product, draftType, JSON.stringify(draft)),
+            env.DB.prepare(
+              `INSERT INTO agent_logs (agent_id, level, message, task_id, is_demo)
+               VALUES ('agent_muse', 'info', ?, ?, 0)`
+            ).bind(`Drafted ${format} for ${product}: "${draft.title || "Untitled"}" (${draftId})`, taskId),
+          ]);
+
+          return json({ ok: true, draft_id: draftId, product, format, draft });
+        } catch (err) {
+          return json({ ok: false, step: "generate-draft", error: err.message }, 500);
+        }
       }
 
       if (path === "/api/agents/run" && request.method === "POST") {
