@@ -97,7 +97,40 @@ export default {
 
         return json({ ok: true, id, content_id, decision, decided_at: now });
       }
+if (!approval || approval.decision !== "approved") {
+    return json(
+      {
+        ok: false,
+        error: "Publish gate locked: item is not owner-approved.",
+      },
+      403
+    );
+  }
 
+  const queueId = `pub_${content_id}_${Date.now()}`;
+  const now = new Date().toISOString();
+
+  await env.DB.batch([
+    env.DB.prepare(
+      "INSERT INTO agent_logs (agent_id, level, message, task_id, is_demo) VALUES ('agent_orbit', 'info', ?, NULL, 0)"
+    ).bind(
+      `Queued ${content_id} for Metricool Brand 9022092 (Asia/Calcutta, ${channel}) with media ${media_url}${scheduled_for ? ` at ${scheduled_for}` : ""}.`
+    ),
+  ]);
+
+  return json({
+    ok: true,
+    queue_id: queueId,
+    content_id,
+    brand_id: "9022092",
+    timezone: "Asia/Calcutta",
+    channel,
+    media_url,
+    scheduled_for: scheduled_for || null,
+    publish_status: "queued_draft_only",
+    queued_at: now,
+  });
+}
       if (path === "/api/logs" && request.method === "GET") {
         const { results } = await env.DB.prepare(
           "SELECT id, agent_id, level, message, task_id, created_at FROM agent_logs ORDER BY id DESC LIMIT 50"
