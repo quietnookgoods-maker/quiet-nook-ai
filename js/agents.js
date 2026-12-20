@@ -33,6 +33,58 @@ window.renderAgentWorkspace = function(state, agentId, onSave) {
   if (!a) return;
   const tasks = state.tasks.filter(t => t.owner === agentId);
   const el = document.getElementById('agent-workspace-content');
+
+  const pixelToolHtml = agentId === 'pixel' ? `
+    <div class="card" id="pixel-attach-card" style="margin-top:16px;">
+      <h3>PIXEL — Attach Media (No-R2)</h3>
+      <form id="pixel-attach-form" style="display:grid;gap:10px;margin-top:10px;">
+        <label style="font-size:0.86rem;color:var(--text-main);">
+          Draft ID (leave blank for log-only)
+          <input
+            id="pixel-draft-id"
+            name="draft_id"
+            type="text"
+            class="field"
+            value="draft_1797689177493"
+            placeholder="draft_1797689177493"
+            style="margin-top:4px;"
+          />
+        </label>
+        <label style="font-size:0.86rem;color:var(--text-main);">
+          Product
+          <input
+            id="pixel-product"
+            name="product"
+            type="text"
+            class="field"
+            value="Glass Lantern Candle (170 INR)"
+            required
+            style="margin-top:4px;"
+          />
+        </label>
+        <label style="font-size:0.86rem;color:var(--text-main);">
+          HTTPS Media URL
+          <input
+            id="pixel-media-url"
+            name="media_url"
+            type="url"
+            class="field"
+            placeholder="https://raw.githubusercontent.com/.../candle.jpg"
+            required
+            style="margin-top:4px;"
+          />
+        </label>
+        <div class="row-actions">
+          <button id="pixel-submit-btn" type="submit" class="btn btn-primary">
+            Attach Media (PIXEL)
+          </button>
+        </div>
+      </form>
+      <p id="pixel-status" style="margin:10px 0 0;font-size:0.86rem;color:var(--text-muted);"></p>
+      <img id="pixel-preview" alt="Attached preview" style="display:none;max-width:100%;margin-top:10px;border-radius:10px;border:1px solid var(--border);" />
+    </div>
+  ` : '';
+
   el.innerHTML = `
     <div class="card">
       <div class="agent-head">
@@ -68,6 +120,7 @@ window.renderAgentWorkspace = function(state, agentId, onSave) {
         <textarea id="ws-instructions" rows="3" style="margin-top:6px;">${a.instructions}</textarea>
       </div>
     </div>
+    ${pixelToolHtml}
     <div class="grid-2" style="margin-top:16px;">
       <div class="card">
         <h3>Agent Tasks (${tasks.length})</h3>
@@ -76,7 +129,7 @@ window.renderAgentWorkspace = function(state, agentId, onSave) {
         </ul>
       </div>
       <div class="card">
-        <h3>Activity & Error Log</h3>
+        <h3>Activity &amp; Error Log</h3>
         <div style="margin-top:8px;font-size:0.84rem;">
           ${a.logs.slice().reverse().map(l => `<div style="padding:5px 0;border-bottom:1px solid var(--border);">${l}</div>`).join('')}
         </div>
@@ -84,48 +137,98 @@ window.renderAgentWorkspace = function(state, agentId, onSave) {
     </div>
   `;
 
-document.getElementById('ws-send-cmd').onclick = () => {
-  const cmd = document.getElementById('ws-cmd').value.trim();
-  if (!cmd) return;
-  const id = 'TSK-' + Math.floor(200 + Math.random() * 799);
-  const newTask = {
-    id,
-    title: cmd,
-    type: 'direct_command',
-    product: 'Quiet Nook Goods',
-    owner: agentId,
-    status: 'waiting',
-    notes: 'Sent from Agent Workspace'
-  };
-  state.tasks.unshift(newTask);
-  a.logs.push(`[DIRECT] Owner queued: "${cmd}"`);
-  state.auditLog.push(`[AUDIT] Direct command queued for ${a.name}: "${cmd}"`);
-  onSave();
-  window.renderAgentWorkspace(state, agentId, onSave);
-  window.showToast(`Command queued for ${a.name}`);
+  if (agentId === 'pixel') {
+    const PIXEL_ENDPOINT = 'https://quiet-nook-ai-worker.quietnook-ai.workers.dev/api/media/attach';
+    const form = document.getElementById('pixel-attach-form');
+    const btn = document.getElementById('pixel-submit-btn');
+    const statusEl = document.getElementById('pixel-status');
+    const previewEl = document.getElementById('pixel-preview');
 
-  if (window.QuietNookAPI?.createTask) {
-    window.QuietNookAPI.createTask(newTask)
-      .then(() => {
-        if (window.showToast) window.showToast(`Saved ${id} to Cloudflare D1`);
-      })
-      .catch((err) => {
-        console.error(err);
-        if (window.showToast) window.showToast(`D1 sync failed for ${id}`);
-      });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const draftId = document.getElementById('pixel-draft-id').value.trim();
+      const product = document.getElementById('pixel-product').value.trim();
+      const mediaUrl = document.getElementById('pixel-media-url').value.trim();
+
+      if (!mediaUrl.startsWith('https://')) {
+        statusEl.textContent = 'Please enter a valid https:// URL.';
+        return;
+      }
+
+      btn.disabled = true;
+      statusEl.textContent = 'Attaching media via PIXEL...';
+
+      try {
+        const res = await fetch(PIXEL_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            draft_id: draftId || null,
+            product,
+            media_url: mediaUrl
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+        statusEl.textContent = `Attached to ${data.draft_id || 'log only'} (${data.product}).`;
+        previewEl.src = mediaUrl;
+        previewEl.style.display = 'block';
+        a.logs.push(`[PIXEL] Attached ${mediaUrl} to ${data.draft_id || 'log-only'} (${data.product}).`);
+        state.auditLog.push(`[AUDIT] agent_pixel: Attached media for ${data.product}: ${mediaUrl}`);
+        onSave();
+        window.showToast('PIXEL media attached');
+      } catch (err) {
+        statusEl.textContent = `Error: ${err.message || err}`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+
+  document.getElementById('ws-send-cmd').onclick = () => {
+    const cmd = document.getElementById('ws-cmd').value.trim();
+    if (!cmd) return;
+    const id = 'TSK-' + Math.floor(200 + Math.random() * 799);
+    const newTask = {
+      id,
+      title: cmd,
+      type: 'direct_command',
+      product: 'Quiet Nook Goods',
+      owner: agentId,
+      status: 'waiting',
+      notes: 'Sent from Agent Workspace'
+    };
+    state.tasks.unshift(newTask);
+    a.logs.push(`[DIRECT] Owner queued: "${cmd}"`);
+    state.auditLog.push(`[AUDIT] Direct command queued for ${a.name}: "${cmd}"`);
+    onSave();
+    window.renderAgentWorkspace(state, agentId, onSave);
+    window.showToast(`Command queued for ${a.name}`);
+
+    if (window.QuietNookAPI?.createTask) {
+      window.QuietNookAPI.createTask(newTask)
+        .then(() => {
+          if (window.showToast) window.showToast(`Saved ${id} to Cloudflare D1`);
+        })
+        .catch((err) => {
+          console.error(err);
+          if (window.showToast) window.showToast(`D1 sync failed for ${id}`);
+        });
+    }
+  };
+
+  const saveCfgBtn = document.getElementById('ws-save-cfg');
+  if (saveCfgBtn) {
+    saveCfgBtn.onclick = () => {
+      a.enabled = document.getElementById('ws-enabled').checked;
+      a.provider = document.getElementById('ws-provider').value.trim() || 'Configurable (Server)';
+      a.model = document.getElementById('ws-model').value.trim() || 'Not connected';
+      a.instructions = document.getElementById('ws-instructions').value.trim();
+      a.logs.push(`[CONFIG] Updated local model config (${a.provider} / ${a.model}).`);
+      onSave();
+      window.showToast(`Saved ${a.name} configuration locally`);
+    };
   }
 };
-  };
-
- const saveCfgBtn = document.getElementById('ws-save-cfg');
-if (saveCfgBtn) {
-  saveCfgBtn.onclick = () => {
-    a.enabled = document.getElementById('ws-enabled').checked;
-    a.provider = document.getElementById('ws-provider').value.trim() || 'Configurable (Server)';
-    a.model = document.getElementById('ws-model').value.trim() || 'Not connected';
-    a.instructions = document.getElementById('ws-instructions').value.trim();
-    a.logs.push(`[CONFIG] Updated local model config (${a.provider} / ${a.model}).`);
-    onSave();
-    window.showToast(`Saved ${a.name} configuration locally`);
-  };
-}
