@@ -55,7 +55,14 @@ export default {
         ).all();
         return json({ ok: true, content: results });
       }
-
+if (path === "/api/drafts" && request.method === "GET") {
+  const { results } = await env.DB.prepare(
+    `SELECT id, task_id, agent_id, product_name, draft_type, content, status, created_at
+     FROM content_drafts
+     ORDER BY created_at DESC`
+  ).all();
+  return json({ ok: true, drafts: results ?? [] });
+}
       if (path === "/api/approvals" && request.method === "GET") {
         const { results } = await env.DB.prepare(
           "SELECT a.id, a.content_id, a.decision, a.owner_notes, a.decided_at, c.title, c.product_name, c.owner_approval_status FROM approvals a LEFT JOIN content_items c ON a.content_id = c.id ORDER BY a.created_at DESC"
