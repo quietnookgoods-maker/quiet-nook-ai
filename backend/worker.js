@@ -97,7 +97,31 @@ export default {
 
         return json({ ok: true, id, content_id, decision, decided_at: now });
       }
-if (!approval || approval.decision !== "approved") {
+if (path === "/api/publish/queue" && request.method === "POST") {
+  const body = await request.json().catch(() => ({}));
+  const {
+    content_id,
+    media_url,
+    scheduled_for = "",
+    channel = "instagram",
+    owner_confirm = false,
+  } = body || {};
+
+  if (!content_id || !media_url || owner_confirm !== true) {
+    return json(
+      {
+        ok: false,
+        error: "Publish gate locked: provide content_id, media_url, and owner_confirm: true.",
+      },
+      400
+    );
+  }
+
+  const approval = await env.DB.prepare(
+    "SELECT decision FROM approvals WHERE content_id = ? ORDER BY decided_at DESC LIMIT 1"
+  )
+    .bind(content_id).first();
+  if (!approval || approval.decision !== "approved") {
     return json(
       {
         ok: false,
