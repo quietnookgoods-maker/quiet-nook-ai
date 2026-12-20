@@ -159,7 +159,35 @@ await env.DB.prepare(
 
      return json({ ok: true, task_id, draft_id: draftId, agent: agent.name, output });
     }
-    } catch (err) {
+    } catch (err) {}
+
+    if (path === "/api/media/draft" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const { draft_id, media_url, media_type = "image", provider = "manual_upload" } = body || {};
+      if (!draft_id || !media_url) {
+        return json({ ok: false, error: "Provide draft_id and media_url." }, 400);
+      }
+      const existing = await env.DB.prepare("SELECT id, task_id FROM content_drafts WHERE id = ?")
+        .bind(draft_id).first();
+      if (!existing) {
+        return json({ ok: false, error: "Draft not found" }, 404);
+      }
+      const mediaId = `media_${Date.now()}`;
+      await env.DB.prepare(
+        `INSERT INTO agent_logs (agent_id, level, message, task_id, is_demo)
+         VALUES ('agent_pixel', 'info', ?, ?, 0)`
+      ).bind(`Attached ${media_type} draft (${mediaId}) via ${provider}: ${media_url}`, existing.task_id).run();
+      return json({
+        ok: true,
+        media_id: mediaId,
+        draft_id,
+        media_type,
+        media_url,
+        media_status: "draft_ready",
+        publish_status: "locked"
+      });
+    }
+  } catch (err) {
       return json({ ok: false, error: err.message }, 500);
     }
 
