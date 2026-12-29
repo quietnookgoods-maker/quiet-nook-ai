@@ -1,8 +1,10 @@
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
 };
+
+const GEMINI_MODEL = "gemini-2.5-flash";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data, null, 2), {
@@ -12,6 +14,19 @@ function json(data, status = 200) {
       ...CORS_HEADERS,
     },
   });
+}
+
+async function callGemini(apiKey, payload) {
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, data };
 }
 
 export default {
@@ -30,50 +45,161 @@ export default {
         phase: 2,
         mode: "managed_autonomy",
         d1Configured: Boolean(env.DB),
+        geminiConfigured: Boolean(env.GEMINI_API_KEY),
         autonomousExecutionEnabled: false,
       });
     }
 
+    if (!env.DB) {
+      return json({ ok: false, error: "D1 binding DB is not configured." }, 500);
+    }
+
     try {
+      // AGENTS
       if (path === "/api/agents" && request.method === "GET") {
         const { results } = await env.DB.prepare(
           "SELECT id, name, role, status, enabled, model_provider, model_name, monthly_target, completed_count FROM agents ORDER BY id"
         ).all();
-        return json({ ok: true, agents: results });
+        return json({ ok: true, agents: results ?? [] });
       }
 
+      // TASKS
       if (path === "/api/tasks" && request.method === "GET") {
         const { results } = await env.DB.prepare(
-          "SELECT id, title, content_type, product_name, owner_agent_id, status, priority, scheduled_for, notes FROM tasks ORDER BY scheduled_for ASC"
+          "SELECT id, title, content_type, product_name, owner_agent_id, status, priority, scheduled_for, notes FROM tasks ORDER BY scheduled_for ASC, id ASC"
         ).all();
-        return json({ ok: true, tasks: results });
+        return json({ ok: true, tasks: results ?? [] });
       }
 
+      if (path === "/api/tasks" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const {
+          id,
+          title,
+          content_type = "static_post",
+          product_name = "Quiet Nook Goods",
+          owner_agent_id = "agent_muse",
+          status = "queued",
+          priority = "normal",
+          scheduled_for = null,
+          notes = "",
+        } = body || {};
+
+        if (!title || !String(title).trim()) {
+          return json({ ok: false, error: "Provide a task title." }, 400);
+        }
+
+        const taskId = id || `task_${Date.now()}`;
+        await env.DB.batch([
+          env.DB.prepare(
+            `INSERT INTO tasks (id, title, content_type, product_name, owner_agent_id, status, priority, scheduled_for, notes)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          ).bind(
+            taskId,
+            String(title).trim(),
+            content_type,
+            product_name,
+            owner_agent_id,
+            status,
+            priority,
+            scheduled_for,
+            notes
+          ),
+          env.DB.prepare(
+            "INSERT INTO agent_logs (agent_id, level, message, task_id, is_demo) VALUES (?, 'info', ?, ?, 0)"
+          ).bind(owner_agent_id, `Created task ${taskId}: ${String(title).trim()}`, taskId),
+        ]);
+
+        const created = await env.DB.prepare("SELECT * FROM tasks WHERE id = ?")
+          .bind(taskId)
+          .first();
+        return json({ ok: true, task_id: taskId, task: created }, 201);
+      }
+
+      const taskMatch = path.match(/^\/api\/tasks\/([^/]+)$/);
+      if (taskMatch && request.method === "PATCH") {
+        const taskId = decodeURIComponent(taskMatch[1]);
+        const body = await request.json().catch(() => ({}));
+        const allowed = [
+          "title",
+          "content_type",
+          "product_name",
+          "owner_agent_id",
+          "status",
+          "priority",
+          "scheduled_for",
+          "notes",
+        ];
+        const sets = [];
+        const values = [];
+
+        for (const key of allowed) {
+          if (Object.prototype.hasOwnProperty.call(body, key)) {
+            sets.push(`${key} = ?`);
+            values.push(body[key]);
+          }
+        }
+
+        if (sets.length === 0) {
+          return json({ ok: false, error: "No valid task fields provided to update." }, 400);
+        }
+
+        const existing = await env.DB.prepare("SELECT id FROM tasks WHERE id = ?")
+          .bind(taskId)
+          .first();
+        if (!existing) {
+          return json({ ok: false, error: "Task not found." }, 404);
+        }
+
+        values.push(taskId);
+        await env.DB.prepare(`UPDATE tasks SET ${sets.join(", ")} WHERE id = ?`)
+          .bind(...values)
+          .run();
+
+        const updated = await env.DB.prepare("SELECT * FROM tasks WHERE id = ?")
+          .bind(taskId)
+          .first();
+        return json({ ok: true, task: updated });
+      }
+
+      if (taskMatch && request.method === "DELETE") {
+        const taskId = decodeURIComponent(taskMatch[1]);
+        const existing = await env.DB.prepare("SELECT id FROM tasks WHERE id = ?")
+          .bind(taskId)
+          .first();
+        if (!existing) {
+          return json({ ok: false, error: "Task not found." }, 404);
+        }
+        await env.DB.prepare("DELETE FROM tasks WHERE id = ?").bind(taskId).run();
+        return json({ ok: true, deleted_id: taskId });
+      }
+
+      // CONTENT
       if (path === "/api/content" && request.method === "GET") {
         const { results } = await env.DB.prepare(
           "SELECT id, task_id, title, content_type, product_name, creator_agent_id, sentry_status, owner_approval_status, caption, hashtags, campaign, duration_seconds, aspect_ratio FROM content_items ORDER BY created_at DESC"
         ).all();
-        return json({ ok: true, content: results });
+        return json({ ok: true, content: results ?? [] });
       }
 
+      // DRAFTS
       if (path === "/api/drafts" && request.method === "GET") {
         const { results } = await env.DB.prepare(
-          `SELECT id, task_id, agent_id, product_name, draft_type, content, status, created_at
-           FROM content_drafts
-           ORDER BY created_at DESC`
+          "SELECT id, task_id, agent_id, product_name, draft_type, content, status, media_url, media_status, created_at FROM content_drafts ORDER BY created_at DESC"
         ).all();
         return json({ ok: true, drafts: results ?? [] });
       }
 
+      // APPROVALS
       if (path === "/api/approvals" && request.method === "GET") {
         const { results } = await env.DB.prepare(
           "SELECT a.id, a.content_id, a.decision, a.owner_notes, a.decided_at, c.title, c.product_name, c.owner_approval_status FROM approvals a LEFT JOIN content_items c ON a.content_id = c.id ORDER BY a.created_at DESC"
         ).all();
-        return json({ ok: true, approvals: results });
+        return json({ ok: true, approvals: results ?? [] });
       }
 
       if (path === "/api/approvals" && request.method === "POST") {
-        const body = await request.json();
+        const body = await request.json().catch(() => ({}));
         const { id, content_id, decision, owner_notes = "" } = body || {};
         if (!id || !content_id || !["approved", "rejected"].includes(decision)) {
           return json(
@@ -87,9 +213,8 @@ export default {
           env.DB.prepare(
             "UPDATE approvals SET decision = ?, owner_notes = ?, decided_at = ? WHERE id = ?"
           ).bind(decision, owner_notes, now, id),
-          env.DB.prepare(
-            "UPDATE content_items SET owner_approval_status = ? WHERE id = ?"
-          ).bind(decision, content_id),
+          env.DB.prepare("UPDATE content_items SET owner_approval_status = ? WHERE id = ?")
+            .bind(decision, content_id),
           env.DB.prepare(
             "INSERT INTO agent_logs (agent_id, level, message, task_id, is_demo) VALUES ('agent_sentry', 'info', ?, NULL, 0)"
           ).bind(`Owner marked ${content_id} as ${decision}.`),
@@ -98,6 +223,7 @@ export default {
         return json({ ok: true, id, content_id, decision, decided_at: now });
       }
 
+      // PUBLISH QUEUE (DRAFT STAGING ONLY; AUTO-PUBLISH LOCKED)
       if (path === "/api/publish/queue" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
         const {
@@ -123,12 +249,10 @@ export default {
         )
           .bind(content_id)
           .first();
+
         if (!approval || approval.decision !== "approved") {
           return json(
-            {
-              ok: false,
-              error: "Publish gate locked: item is not owner-approved.",
-            },
+            { ok: false, error: "Publish gate locked: item is not owner-approved." },
             403
           );
         }
@@ -158,84 +282,73 @@ export default {
         });
       }
 
+      // LOGS
       if (path === "/api/logs" && request.method === "GET") {
         const { results } = await env.DB.prepare(
           "SELECT id, agent_id, level, message, task_id, created_at FROM agent_logs ORDER BY id DESC LIMIT 50"
         ).all();
-        return json({ ok: true, logs: results });
+        return json({ ok: true, logs: results ?? [] });
       }
 
+      // MUSE / NOVA DRAFT GENERATOR
       if (path === "/api/agents/generate-draft" && request.method === "POST") {
-        try {
-          const body = await request.json().catch(() => ({}));
-          const product = body.product || "Ribbed Pillar Candle";
-          const format = body.format || "Photo Post";
-          const taskId = body.task_id || null;
+        const body = await request.json().catch(() => ({}));
+        const product = body.product || "Ribbed Pillar Candle";
+        const format = body.format || "Photo Post";
+        const taskId = body.task_id || null;
 
-          if (!env.GEMINI_API_KEY) {
-            return json({ ok: false, error: "GEMINI_API_KEY is not configured" }, 500);
-          }
-
-          const prompt = `You are NOVA (Creative Director) and MUSE (Copywriter) for Quiet Nook Goods, an Indian e-commerce brand selling aesthetic craft kits and decorative candles.
-Create 1 Instagram ${format} draft for: "${product}".
-Return ONLY valid JSON with these exact keys:
-{
-  "title": "short internal content title",
-  "hook": "first 1-line hook",
-  "caption": "warm, cozy Instagram caption with a clear CTA",
-  "hashtags": "#QuietNookGoods ... (5-8 relevant tags)",
-  "visual_prompt": "detailed photography or Reel scene direction for PIXEL"
-}`;
-
-          const geminiRes = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${env.GEMINI_API_KEY}`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }],
-                generationConfig: { responseMimeType: "application/json" },
-              }),
-            }
-          );
-
-          const geminiData = await geminiRes.json().catch(() => ({}));
-          if (!geminiRes.ok) {
-            return json({ ok: false, step: "gemini", error: geminiData }, geminiRes.status);
-          }
-
-          const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-          let draft;
-          try {
-            draft = JSON.parse(rawText);
-          } catch {
-            draft = { title: "Draft", hook: "", caption: rawText, hashtags: "", visual_prompt: "" };
-          }
-
-          const draftId = `draft_${Date.now()}`;
-          const draftType = format.toLowerCase().includes("reel") ? "reel_script" : "photo_post";
-
-          await env.DB.batch([
-            env.DB.prepare(
-              `INSERT INTO content_drafts (id, task_id, agent_id, product_name, draft_type, content, status)
-               VALUES (?, ?, 'agent_muse', ?, ?, ?, 'pending_approval')`
-            ).bind(draftId, taskId, product, draftType, JSON.stringify(draft)),
-            env.DB.prepare(
-              `INSERT INTO agent_logs (agent_id, level, message, task_id, is_demo)
-               VALUES ('agent_muse', 'info', ?, ?, 0)`
-            ).bind(`Drafted ${format} for ${product}: "${draft.title || "Untitled"}" (${draftId})`, taskId),
-          ]);
-
-          return json({ ok: true, draft_id: draftId, product, format, draft });
-        } catch (err) {
-          return json({ ok: false, step: "generate-draft", error: err.message }, 500);
+        if (!env.GEMINI_API_KEY) {
+          return json({ ok: false, error: "GEMINI_API_KEY is not configured" }, 500);
         }
+
+        const prompt = `You are NOVA (Creative Director) and MUSE (Copywriter) for Quiet Nook Goods, an Indian e-commerce brand selling aesthetic craft kits and decorative candles. Create 1 Instagram ${format} draft for: "${product}". Return ONLY valid JSON with these exact keys: {"title": "short internal content title", "hook": "first 1-line hook", "caption": "warm, cozy Instagram caption with a clear CTA", "hashtags": "#QuietNookGoods ... (5-8 relevant tags)", "visual_prompt": "detailed photography or Reel scene direction for PIXEL"}`;
+
+        const geminiRes = await callGemini(env.GEMINI_API_KEY, {
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: "application/json" },
+        });
+
+        if (!geminiRes.ok) {
+          return json({ ok: false, step: "gemini", error: geminiRes.data }, geminiRes.status);
+        }
+
+        const rawText = geminiRes.data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+        let draft;
+        try {
+          draft = JSON.parse(rawText);
+        } catch {
+          draft = { title: "Draft", hook: "", caption: rawText, hashtags: "", visual_prompt: "" };
+        }
+
+        const draftId = `draft_${Date.now()}`;
+        const draftType = format.toLowerCase().includes("reel") ? "reel_script" : "photo_post";
+
+        await env.DB.batch([
+          env.DB.prepare(
+            `INSERT INTO content_drafts (id, task_id, agent_id, product_name, draft_type, content, status, media_status)
+             VALUES (?, ?, 'agent_muse', ?, ?, ?, 'pending_approval', 'pending_media')`
+          ).bind(draftId, taskId, product, draftType, JSON.stringify(draft)),
+          env.DB.prepare(
+            "INSERT INTO agent_logs (agent_id, level, message, task_id, is_demo) VALUES ('agent_muse', 'info', ?, ?, 0)"
+          ).bind(`Drafted ${format} for ${product}: "${draft.title || "Untitled"}" (${draftId})`, taskId),
+        ]);
+
+        return json({ ok: true, draft_id: draftId, product, format, draft });
       }
 
+      // AGENT TASK RUNNER
       if (path === "/api/agents/run" && request.method === "POST") {
-        const { task_id } = await request.json();
+        const body = await request.json().catch(() => ({}));
+        const taskId = body.task_id;
+        if (!taskId) {
+          return json({ ok: false, error: "Provide task_id." }, 400);
+        }
+        if (!env.GEMINI_API_KEY) {
+          return json({ ok: false, error: "GEMINI_API_KEY is not configured" }, 500);
+        }
+
         const task = await env.DB.prepare("SELECT * FROM tasks WHERE id = ?")
-          .bind(task_id)
+          .bind(taskId)
           .first();
         if (!task) {
           return json({ ok: false, error: "Task not found" }, 404);
@@ -249,51 +362,43 @@ Return ONLY valid JSON with these exact keys:
         }
 
         const prompt = `Task: ${task.title}\nProduct: ${task.product_name || "Quiet Nook Goods"}\nNotes: ${task.notes || ""}`;
-        const aiRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${env.GEMINI_API_KEY}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: agent.system_instructions }] },
-              contents: [{ parts: [{ text: prompt }] }],
-            }),
-          }
-        );
+        const aiRes = await callGemini(env.GEMINI_API_KEY, {
+          systemInstruction: { parts: [{ text: agent.system_instructions || "" }] },
+          contents: [{ parts: [{ text: prompt }] }],
+        });
 
-        const aiData = await aiRes.json();
         if (!aiRes.ok) {
-          return json({ ok: false, error: aiData }, aiRes.status);
+          return json({ ok: false, error: aiRes.data }, aiRes.status);
         }
 
-        const output =
-          aiData?.candidates?.[0]?.content?.parts?.[0]?.text || "No output generated.";
+        const output = aiRes.data?.candidates?.[0]?.content?.parts?.[0]?.text || "No output generated.";
         const draftId = `draft_${Date.now()}`;
 
-        await env.DB.prepare(
-          `INSERT INTO content_drafts (id, task_id, agent_id, product_name, draft_type, content, status)
-           VALUES (?, ?, ?, ?, 'reel_script', ?, 'pending_approval')`
-        )
-          .bind(draftId, task_id, task.owner_agent_id, task.product_name || "Quiet Nook Goods", output)
-          .run();
+        await env.DB.batch([
+          env.DB.prepare(
+            `INSERT INTO content_drafts (id, task_id, agent_id, product_name, draft_type, content, status, media_status)
+             VALUES (?, ?, ?, ?, 'reel_script', ?, 'pending_approval', 'pending_media')`
+          ).bind(draftId, taskId, task.owner_agent_id, task.product_name || "Quiet Nook Goods", output),
+          env.DB.prepare("UPDATE tasks SET status = 'awaiting_owner_approval' WHERE id = ?")
+            .bind(taskId),
+          env.DB.prepare(
+            "INSERT INTO agent_logs (agent_id, level, message, task_id, is_demo) VALUES (?, 'info', ?, ?, 0)"
+          ).bind(task.owner_agent_id, `Completed task ${taskId} -> draft ${draftId}`, taskId),
+        ]);
 
-        await env.DB.prepare("UPDATE tasks SET status = 'awaiting_owner_approval' WHERE id = ?")
-          .bind(task_id)
-          .run();
-
-        return json({ ok: true, task_id, draft_id: draftId, agent: agent.name, output });
+        return json({ ok: true, task_id: taskId, draft_id: draftId, agent: agent.name, output });
       }
 
+      // PIXEL MEDIA ATTACHMENT (SAVES ON DRAFTS + LOGS)
       if (path === "/api/media/draft" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
         const { draft_id, media_url, media_type = "image", provider = "manual_upload" } = body || {};
+
         if (!draft_id || !media_url) {
           return json({ ok: false, error: "Provide draft_id and media_url." }, 400);
         }
 
-        const existing = await env.DB.prepare(
-          "SELECT id, task_id FROM content_drafts WHERE id = ?"
-        )
+        const existing = await env.DB.prepare("SELECT id, task_id FROM content_drafts WHERE id = ?")
           .bind(draft_id)
           .first();
         if (!existing) {
@@ -301,12 +406,14 @@ Return ONLY valid JSON with these exact keys:
         }
 
         const mediaId = `media_${Date.now()}`;
-        await env.DB.prepare(
-          `INSERT INTO agent_logs (agent_id, level, message, task_id, is_demo)
-           VALUES ('agent_pixel', 'info', ?, ?, 0)`
-        )
-          .bind(`Attached ${media_type} draft (${mediaId}) via ${provider}: ${media_url}`, existing.task_id)
-          .run();
+        await env.DB.batch([
+          env.DB.prepare(
+            "UPDATE content_drafts SET media_url = ?, media_status = 'draft_ready' WHERE id = ?"
+          ).bind(media_url, draft_id),
+          env.DB.prepare(
+            "INSERT INTO agent_logs (agent_id, level, message, task_id, is_demo) VALUES ('agent_pixel', 'info', ?, ?, 0)"
+          ).bind(`Attached ${media_type} draft (${mediaId}) via ${provider}: ${media_url}`, existing.task_id),
+        ]);
 
         return json({
           ok: true,
