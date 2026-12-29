@@ -1,8 +1,10 @@
-window.renderAgents = function(state, openWorkspaceCb) {
+window.renderAgents = function (state, openWorkspaceCb) {
   const ids = ['nova', 'pixel', 'muse', 'sentry', 'orbit', 'pulse'];
   const html = ids.map(id => {
     const a = state.agents[id];
-    const errBadge = a.errors > 0 ? `<span class="badge badge-err">${a.errors} error</span>` : `<span class="badge badge-ok">0 errors</span>`;
+    const errBadge = a.errors > 0
+      ? `<span class="badge badge-err">${a.errors} error</span>`
+      : `<span class="badge badge-ok">0 errors</span>`;
     return `
       <div class="card agent-card" data-agent="${id}">
         <div class="agent-head">
@@ -20,17 +22,18 @@ window.renderAgents = function(state, openWorkspaceCb) {
       </div>
     `;
   }).join('');
+
   document.getElementById('agents-grid').innerHTML = html;
   document.getElementById('overview-agents-grid').innerHTML = html;
-
   document.querySelectorAll('.agent-card').forEach(card => {
     card.addEventListener('click', () => openWorkspaceCb(card.dataset.agent));
   });
 };
 
-window.renderAgentWorkspace = function(state, agentId, onSave) {
+window.renderAgentWorkspace = function (state, agentId, onSave) {
   const a = state.agents[agentId];
   if (!a) return;
+
   const tasks = state.tasks.filter(t => t.owner === agentId);
   const el = document.getElementById('agent-workspace-content');
 
@@ -39,45 +42,19 @@ window.renderAgentWorkspace = function(state, agentId, onSave) {
       <h3>PIXEL — Attach Media (No-R2)</h3>
       <form id="pixel-attach-form" style="display:grid;gap:10px;margin-top:10px;">
         <label style="font-size:0.86rem;color:var(--text-main);">
-          Draft ID (leave blank for log-only)
-          <input
-            id="pixel-draft-id"
-            name="draft_id"
-            type="text"
-            class="field"
-            value="draft_1797689177493"
-            placeholder="draft_1797689177493"
-            style="margin-top:4px;"
-          />
+          Draft ID (required to save media_url on D1 draft)
+          <input id="pixel-draft-id" name="draft_id" type="text" class="field" value="draft_1797689177493" placeholder="draft_1797689177493" style="margin-top:4px;" />
         </label>
         <label style="font-size:0.86rem;color:var(--text-main);">
           Product
-          <input
-            id="pixel-product"
-            name="product"
-            type="text"
-            class="field"
-            value="Glass Lantern Candle (170 INR)"
-            required
-            style="margin-top:4px;"
-          />
+          <input id="pixel-product" name="product" type="text" class="field" value="Glass Lantern Candle (170 INR)" required style="margin-top:4px;" />
         </label>
         <label style="font-size:0.86rem;color:var(--text-main);">
           HTTPS Media URL
-          <input
-            id="pixel-media-url"
-            name="media_url"
-            type="url"
-            class="field"
-            placeholder="https://raw.githubusercontent.com/.../candle.jpg"
-            required
-            style="margin-top:4px;"
-          />
+          <input id="pixel-media-url" name="media_url" type="url" class="field" placeholder="https://raw.githubusercontent.com/.../candle.jpg" required style="margin-top:4px;" />
         </label>
         <div class="row-actions">
-          <button id="pixel-submit-btn" type="submit" class="btn btn-primary">
-            Attach Media (PIXEL)
-          </button>
+          <button id="pixel-submit-btn" type="submit" class="btn btn-primary">Attach Media (PIXEL)</button>
         </div>
       </form>
       <p id="pixel-status" style="margin:10px 0 0;font-size:0.86rem;color:var(--text-muted);"></p>
@@ -90,7 +67,7 @@ window.renderAgentWorkspace = function(state, agentId, onSave) {
       <div class="agent-head">
         <div>
           <h2>${a.name} — ${a.role}</h2>
-          <div class="agent-meta">Independent workspace · Backend execution: Not connected (Phase 1)</div>
+          <div class="agent-meta">Independent workspace · Backend connected (Phase 2 D1)</div>
         </div>
         <label style="display:flex;align-items:center;gap:8px;font-size:0.86rem;">
           <input type="checkbox" id="ws-enabled" ${a.enabled ? 'checked' : ''}> Enabled
@@ -98,10 +75,10 @@ window.renderAgentWorkspace = function(state, agentId, onSave) {
       </div>
       <div class="grid-2" style="margin-top:14px;">
         <div>
-          <label class="kpi-label">Direct Command (Queues Local Demo Task)</label>
+          <label class="kpi-label">Direct Command (Queues Task to D1)</label>
           <input id="ws-cmd" class="field" placeholder="e.g. Draft 3 slow-living hook ideas..." style="margin-top:6px;">
           <div class="row-actions">
-            <button class="btn btn-primary" id="ws-send-cmd">Queue Local Command</button>
+            <button class="btn btn-primary" id="ws-send-cmd">Queue Command</button>
           </div>
         </div>
         <div>
@@ -138,7 +115,7 @@ window.renderAgentWorkspace = function(state, agentId, onSave) {
   `;
 
   if (agentId === 'pixel') {
-    const PIXEL_ENDPOINT = 'https://quiet-nook-ai-worker.quietnook-ai.workers.dev/api/media/attach';
+    const PIXEL_ENDPOINT = 'https://quiet-nook-ai-worker.quietnook-ai.workers.dev/api/media/draft';
     const form = document.getElementById('pixel-attach-form');
     const btn = document.getElementById('pixel-submit-btn');
     const statusEl = document.getElementById('pixel-status');
@@ -154,29 +131,33 @@ window.renderAgentWorkspace = function(state, agentId, onSave) {
         statusEl.textContent = 'Please enter a valid https:// URL.';
         return;
       }
+      if (!draftId) {
+        statusEl.textContent = 'Enter a Draft ID so PIXEL can attach media_url in D1.';
+        return;
+      }
 
       btn.disabled = true;
       statusEl.textContent = 'Attaching media via PIXEL...';
-
       try {
         const res = await fetch(PIXEL_ENDPOINT, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            draft_id: draftId || null,
-            product,
-            media_url: mediaUrl
-          })
+            draft_id: draftId,
+            media_url: mediaUrl,
+            media_type: 'image',
+            provider: 'pixel_ui',
+          }),
         });
         const data = await res.json();
         if (!res.ok || !data.ok) {
           throw new Error(data.error || `HTTP ${res.status}`);
         }
-        statusEl.textContent = `Attached to ${data.draft_id || 'log only'} (${data.product}).`;
+        statusEl.textContent = `Attached to ${data.draft_id} (${product}).`;
         previewEl.src = mediaUrl;
         previewEl.style.display = 'block';
-        a.logs.push(`[PIXEL] Attached ${mediaUrl} to ${data.draft_id || 'log-only'} (${data.product}).`);
-        state.auditLog.push(`[AUDIT] agent_pixel: Attached media for ${data.product}: ${mediaUrl}`);
+        a.logs.push(`[PIXEL] Attached ${mediaUrl} to ${data.draft_id} (${product}).`);
+        state.auditLog.push(`[AUDIT] agent_pixel: Attached media for ${product}: ${mediaUrl}`);
         onSave();
         window.showToast('PIXEL media attached');
       } catch (err) {
@@ -187,35 +168,49 @@ window.renderAgentWorkspace = function(state, agentId, onSave) {
     });
   }
 
-  document.getElementById('ws-send-cmd').onclick = () => {
+  document.getElementById('ws-send-cmd').onclick = async () => {
     const cmd = document.getElementById('ws-cmd').value.trim();
     if (!cmd) return;
-    const id = 'TSK-' + Math.floor(200 + Math.random() * 799);
+
+    const id = 'task_' + Date.now();
+    const ownerAgentId = 'agent_' + agentId;
     const newTask = {
       id,
       title: cmd,
-      type: 'direct_command',
-      product: 'Quiet Nook Goods',
+      content_type: 'static_post',
+      product_name: 'Quiet Nook Goods',
+      owner_agent_id: ownerAgentId,
       owner: agentId,
-      status: 'waiting',
-      notes: 'Sent from Agent Workspace'
+      status: 'queued',
+      priority: 'normal',
+      notes: 'Sent from Agent Workspace',
     };
-    state.tasks.unshift(newTask);
+
+    state.tasks.unshift({ ...newTask, type: 'direct_command', product: 'Quiet Nook Goods', status: 'waiting' });
     a.logs.push(`[DIRECT] Owner queued: "${cmd}"`);
     state.auditLog.push(`[AUDIT] Direct command queued for ${a.name}: "${cmd}"`);
     onSave();
     window.renderAgentWorkspace(state, agentId, onSave);
     window.showToast(`Command queued for ${a.name}`);
 
-    if (window.QuietNookAPI?.createTask) {
-      window.QuietNookAPI.createTask(newTask)
-        .then(() => {
-          if (window.showToast) window.showToast(`Saved ${id} to Cloudflare D1`);
-        })
-        .catch((err) => {
-          console.error(err);
-          if (window.showToast) window.showToast(`D1 sync failed for ${id}`);
+    try {
+      if (window.QuietNookAPI?.createTask) {
+        await window.QuietNookAPI.createTask(newTask);
+      } else {
+        const res = await fetch('https://quiet-nook-ai-worker.quietnook-ai.workers.dev/api/tasks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newTask),
         });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+      }
+      if (window.showToast) window.showToast(`Saved ${id} to Cloudflare D1`);
+    } catch (err) {
+      console.error(err);
+      if (window.showToast) window.showToast(`D1 sync failed for ${id}`);
     }
   };
 
