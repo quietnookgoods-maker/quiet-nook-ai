@@ -15,3 +15,7 @@ METRICOOL_TIMEZONE = "Asia/Calcutta"
 binding = "DB"
 database_name = "quiet-nook-ai-db"
 database_id = "bfbf91b9-e437-454c-ba76-c6aa5cfcda8e"
+
+[triggers]
+crons = ["0 13 * * *"]
+

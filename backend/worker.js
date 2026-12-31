@@ -1,4 +1,4 @@
-const CORS_HEADERS = {
+﻿const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
@@ -29,6 +29,51 @@ async function callGemini(apiKey, payload) {
   return { ok: res.ok, status: res.status, data };
 }
 
+
+async function publishApprovedDrafts(env) {
+  if (!env.DB || !env.METRICOOL_USER_TOKEN) return;
+
+  const { results } = await env.DB.prepare(
+    `SELECT id, task_id, product_name, content, media_url
+     FROM content_drafts
+     WHERE status = 'approved'
+       AND media_url IS NOT NULL
+       AND media_url != ''
+     ORDER BY created_at ASC
+     LIMIT 1`
+  ).all();
+
+  const draft = results?.[0];
+  if (!draft) return;
+
+  const res = await fetch("https://app.metricool.com/api/v2/scheduler/posts", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Mc-Auth": env.METRICOOL_USER_TOKEN
+    },
+    body: JSON.stringify({
+      blogId: Number(env.METRICOOL_BRAND_ID || 9022092),
+      text: draft.content,
+      media: [draft.media_url],
+      providers: ["instagram"]
+    })
+  });
+
+  if (!res.ok) {
+    await env.DB.prepare(
+      "INSERT INTO agent_logs (agent_id, level, message, task_id, is_demo) VALUES ('agent_orbit', 'error', ?, ?, 0)"
+    ).bind("Metricool publish failed (" + res.status + ") for " + draft.id, draft.task_id || null).run();
+    return;
+  }
+
+  await env.DB.batch([
+    env.DB.prepare("UPDATE content_drafts SET status = 'published' WHERE id = ?").bind(draft.id),
+    env.DB.prepare(
+      "INSERT INTO agent_logs (agent_id, level, message, task_id, is_demo) VALUES ('agent_orbit', 'info', ?, ?, 0)"
+    ).bind("Published " + draft.id + " to Instagram via Metricool", draft.task_id || null)
+  ]);
+}
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
@@ -431,4 +476,8 @@ export default {
       return json({ ok: false, error: err.message }, 500);
     }
   },
-};
+,
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(publishApprovedDrafts(env));
+  }
+}
