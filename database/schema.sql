@@ -85,11 +85,4 @@ CREATE TABLE IF NOT EXISTS analytics_snapshots (
   is_verified INTEGER NOT NULL DEFAULT 0,
   recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-```[cite: 7]
 
-### 5. Repo Docs & Config
-* `README.md`[cite: 3]
-* `docs/architecture.md`[cite: 6]
-* `docs/agents.md`[cite: 5]
-* `docs/setup.md`[cite: 4]
-* `.gitignore` and `config/example.env` (already in the zip; keep real API keys out of Git and configure them as Cloudflare Worker secrets in Phase 2)[cite: 1, 3, 4].
