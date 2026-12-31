@@ -476,8 +476,8 @@ export default {
       return json({ ok: false, error: err.message }, 500);
     }
   },
-,
   async scheduled(event, env, ctx) {
     ctx.waitUntil(publishApprovedDrafts(env));
   }
 }
+
